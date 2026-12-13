@@ -256,7 +256,8 @@ NOTICES = (
     "  AUK233/EDF6ModPlugin (MIT License), ModPlatform/NOTICE.\n\n"
     "Credits: the CMPL decompression in tools (cmpl_tool.py) follows BlueAmulet's published work on\n"
     "the format. The preview of terrain and lighting was checked against Ktaro's EDFModelUtility (MIT\n"
-    "License). Community research by Ktaro and hajisensai helped to understand the game's formats.\n\n"
+    "License). Community research by Ktaro and hajisensai helped to understand the game's formats.\n"
+    "Thanks also to KittopiaCreator, FevGrave, SwordStrike, Novae, and everyone most likely forgotten here.\n\n"
     "EARTH DEFENSE FORCE 6 is a trademark of its owners. This is an unofficial fan\n"
     "project. It contains no models, textures, sounds or missions of the game: it reads the user's own\n"
     "installation. New maps start from a small empty map scaffold (about 85 KB) in tools.\n")

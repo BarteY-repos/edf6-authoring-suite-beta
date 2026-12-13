@@ -15,6 +15,7 @@ Full license texts are in the LICENSES folder.
 Credits: the CMPL decompression in tools (cmpl_tool.py) follows BlueAmulet's published work on
 the format. The preview of terrain and lighting was checked against Ktaro's EDFModelUtility (MIT
 License). Community research by Ktaro and hajisensai helped to understand the game's formats.
+Thanks also to KittopiaCreator, FevGrave, SwordStrike, Novae, and everyone most likely forgotten here.
 
 EARTH DEFENSE FORCE 6 is a trademark of its owners. This is an unofficial fan
 project. It contains no models, textures, sounds or missions of the game: it reads the user's own
