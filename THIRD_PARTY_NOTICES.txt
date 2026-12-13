@@ -1,0 +1,20 @@
+EDF6 Authoring Suite is released under the MIT License (LICENSE.txt).
+It includes the following third-party software, each under its own license.
+Full license texts are in the LICENSES folder.
+
+- Godot Engine 4.7.2 (MIT License), Copyright (c) 2014-present Godot Engine contributors,
+  (c) 2007-2014 Juan Linietsky, Ariel Manzur. Its bundled third-party components are listed in
+  LICENSES/Godot_COPYRIGHT_third_party.txt.
+- Python 3.12 (Python Software Foundation License), LICENSES/Python_LICENSE.txt.
+- NumPy (BSD 3-Clause License) and the libraries it bundles (OpenBLAS and others),
+  LICENSES/numpy_*.
+- Voxel Tools for Godot by Marc Gilleron (MIT License), LICENSES/VoxelTools_LICENSE.md.
+- EDF6 Mod Platform (MIT License), ModPlatform/LICENSE; it contains a small part of
+  AUK233/EDF6ModPlugin (MIT License), ModPlatform/NOTICE.
+
+Credits: the CMPL decompression in tools (cmpl_tool.py) follows BlueAmulet's published work on
+the format.
+
+EARTH DEFENSE FORCE 6 is a trademark of its owners. This is an unofficial fan
+project. It contains no models, textures, sounds or missions of the game: it reads the user's own
+installation. New maps start from a small empty map scaffold (about 85 KB) in tools.

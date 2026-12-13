@@ -1,0 +1,41 @@
+# EDF6 Authoring Suite (beta)
+
+A map and mission editor for **EARTH DEFENSE FORCE 6** on PC. No scripting needed. You need your own copy of the game.
+
+**Back up your save before you play modded missions.**
+
+## What you can do
+
+- **Edit game maps** as new copies: move, duplicate and delete objects, sculpt and paint the terrain, change textures and vegetation, add models from other maps. Walking paths (NAV) are rebuilt for you.
+- **Make new maps**: open terrain or caves, with weather, plants, your own trees (OBJ/FBX) and NAV.
+- **Make missions** on game maps or your own: waves, areas, events, routes. You can also open and change missions of the game.
+- **Share them** as one Bundle with its own game modes, descriptions and mission pictures.
+- **Try them in the game** with **Stage Test**, then put your mods back as they were with **Finish Test**.
+
+## Install
+
+1. Download the zip from [Releases](../../releases) and unpack all of it to a normal folder, not Program Files.
+2. With the game closed, copy the contents of `ModPlatform\game_files` into the game folder. This is EDF6 Mod Platform 1.1.0. Skip it if you already have 1.1.0.
+3. Start `EDF6AuthoringSuite.exe`. Windows may warn about it because the file is not signed: **More info > Run anyway**.
+4. Read the [guide](Guide/00_README.md). [Chapter 3](Guide/03_first_mission_in_the_game.md) takes you to your first mission in the game.
+
+You need 64-bit Windows 10 or 11 and a graphics card with Vulkan.
+
+## Not tested yet
+
+- Online play with two PCs. Everyone in the room needs the same Bundle and the same Mod Platform version.
+- Mission titles and descriptions in every game language.
+- Weapon mods through Mod Platform.
+- Removing Mod Platform or going back to an older version.
+
+## Known problems
+
+- Small and medium androids never walk a route. Big ones do only with **Active** off.
+- Windows sometimes records error `0xC0000374` when the editor closes. Save before you close it.
+- Own trees do not sway in the wind.
+
+All limits are in [Known limits](Guide/11_known_limits.md). When you report a problem, add the text from **EDF6 > Open Tool Log**, and `EDF6ModLoader.log` from the game folder if it happened in the game.
+
+## License
+
+[MIT](LICENSE). Third-party software is listed in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt); its license texts are in the zip. This is an unofficial fan project, not made or endorsed by the makers of the game.
