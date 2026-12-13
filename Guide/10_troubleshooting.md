@@ -80,7 +80,7 @@ Find your symptom below to see what caused it and how to fix it.
 - **Cause**: Either **Mod Platform** runtime files (`winmm.dll`, `Mods\.edf6ml\EDF6MLCore.dll`, `Mods\Plugins\Patcher.dll`) are missing/outdated in the game folder, legacy MPPP/HAKKEN DLLs are still present, or the mission requests a missing resource/weather.
 - **What to do**:
   1. Close the game and run **Finish Test**.
-  2. Re-check [09. Testing in the game and going back](09_testing_and_going_back.md#install-or-update-mod-platform-120-once), making sure **Mod Platform 1.2.0** is installed (check that `EDF6ModLoader.log` starts with `1.2.0`; **1.0.0** ignores pack mode descriptions and lacks thumbnail/multi-language support) and legacy MPPP/HAKKEN DLLs are removed.
+  2. Re-check [09. Testing in the game and going back](09_testing_and_going_back.md#install-or-update-mod-platform-121-once), making sure **Mod Platform 1.2.1** is installed (check that `EDF6ModLoader.log` starts with `1.2.1`; **1.0.0** ignores pack mode descriptions and lacks thumbnail/multi-language support) and legacy MPPP/HAKKEN DLLs are removed.
   3. Open `EDF6ModLoader.log` in the game folder to see which files or errors the loader recorded.
 
 ### Mission #2 inside my pack is locked in the game

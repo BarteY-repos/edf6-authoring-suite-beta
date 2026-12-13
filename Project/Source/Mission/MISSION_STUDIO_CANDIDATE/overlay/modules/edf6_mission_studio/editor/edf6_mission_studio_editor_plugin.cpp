@@ -4150,18 +4150,22 @@ void EDF6MissionStudioEditorPlugin::_bundle_mode_config_selected(const String &p
     _set_status("Selected per-pack CONFIG source. Set the source MissionPack slot (usually 3 for an MP03 donor), then Apply + Save Bundle/Pack Settings.");
 }
 
-// Limits window, per difficulty: weapon drop level, online weapon limit, online armor limit (each for the first
-// and the last mission of the pack), enemy HP and attack in percent of the campaign's. The numbers are the base
-// campaign's (ModeList of the game's CONFIG.SGO); only what differs from them is saved.
-static constexpr int BUNDLE_LIMIT_COLUMNS = 8;
+// Limits window, per difficulty: lowest and highest weapon level that drops in the first and in the last mission
+// of the pack, online weapon limit, online armor limit (each first / last mission), enemy HP and attack in percent of
+// the campaign's. The numbers are the base campaign's (ModeList of the game's CONFIG.SGO, the drop levels as the game
+// works them out); only what differs from them is saved.
+static constexpr int BUNDLE_LIMIT_COLUMNS = 10;
+static constexpr int BUNDLE_LIMIT_PERCENT = 8; // first percent column
 static constexpr int BUNDLE_CAMPAIGN_LIMITS[EDF6BundleProject::DIFFICULTY_COUNT][BUNDLE_LIMIT_COLUMNS] = {
-    { 0, 23, 2, 27, 358, 2322, 100, 100 },
-    { 0, 25, 2, 27, 358, 2322, 100, 100 },
-    { 2, 50, 5, 52, 1072, 5000, 100, 100 },
-    { 32, 75, 35, 77, 5000, 10358, 100, 100 },
-    { 50, 100, 60, 99, 8572, 22500, 100, 100 },
+    { 0, 1, 18, 25, 2, 27, 358, 2322, 100, 100 },
+    { 0, 1, 20, 26, 2, 27, 358, 2322, 100, 100 },
+    { 0, 4, 43, 52, 5, 52, 1072, 5000, 100, 100 },
+    { 25, 34, 68, 77, 35, 77, 5000, 10358, 100, 100 },
+    { 25, 52, 75, 102, 60, 99, 8572, 22500, 100, 100 },
 };
-static const char *BUNDLE_LIMIT_PAIRS[3] = { "weapon_drop", "weapon_limit", "armor_limit" };
+static constexpr int BUNDLE_HIGHEST_DROP = 95; // strongest weapon of WEAPONTABLE.SGO that the base campaign can drop
+static const char *BUNDLE_LIMIT_DIFFICULTIES[] = { "Easy", "Normal", "Hard", "Hardest", "Inferno" };
+static const char *BUNDLE_LIMIT_PAIRS[2] = { "weapon_limit", "armor_limit" }; // columns 4 - 7
 static const char *BUNDLE_LIMIT_FACTORS[2] = { "enemy_hp", "enemy_attack" };
 
 void EDF6MissionStudioEditorPlugin::_bundle_edit_limits() {
@@ -4182,8 +4186,8 @@ void EDF6MissionStudioEditorPlugin::_bundle_edit_limits() {
         GridContainer *grid = memnew(GridContainer);
         grid->set_columns(1 + BUNDLE_LIMIT_COLUMNS);
         const char *headers[2][1 + BUNDLE_LIMIT_COLUMNS] = {
-            { "", "Weapon drop level", "", "Online weapon limit", "", "Online armor limit", "", "Enemy HP", "Enemy attack" },
-            { "Difficulty", "first mission", "last mission", "first mission", "last mission", "first mission", "last mission", "", "" },
+            { "", "Drop, first mission", "", "Drop, last mission", "", "Online weapon limit", "", "Online armor limit", "", "Enemy HP", "Enemy attack" },
+            { "Difficulty", "lowest", "highest", "lowest", "highest", "first mission", "last mission", "first mission", "last mission", "", "" },
         };
         for (const auto &row : headers) {
             for (const char *text : row) {
@@ -4192,9 +4196,10 @@ void EDF6MissionStudioEditorPlugin::_bundle_edit_limits() {
                 grid->add_child(label);
             }
         }
-        const char *difficulties[] = { "Easy", "Normal", "Hard", "Hardest", "Inferno" };
+        const char *drop_tip = "Level of weapons that drop, offline and online. The range is equally wide in every mission, so the lowest level of the other mission moves with it.";
         const char *tips[] = {
-            "The highest level of weapons that drop. Offline and online.",
+            drop_tip,
+            drop_tip,
             "The highest weapon level allowed in an online room. 0 in both boxes: no limit.",
             "The most armor boxes that count in an online room. 0 in both boxes: no limit.",
             "Compared with the base campaign. Offline and online.",
@@ -4202,50 +4207,95 @@ void EDF6MissionStudioEditorPlugin::_bundle_edit_limits() {
         bundle_limits_spins.clear();
         for (int r = 0; r < EDF6BundleProject::DIFFICULTY_COUNT; r++) {
             Label *label = memnew(Label);
-            label->set_text(difficulties[r]);
+            label->set_text(BUNDLE_LIMIT_DIFFICULTIES[r]);
             grid->add_child(label);
             for (int c = 0; c < BUNDLE_LIMIT_COLUMNS; c++) {
                 SpinBox *spin = memnew(SpinBox);
-                const bool percent = c >= 6;
-                spin->set_custom_minimum_size(Size2(96 * EDSCALE, 0));
+                const bool percent = c >= BUNDLE_LIMIT_PERCENT;
+                spin->set_custom_minimum_size(Size2(84 * EDSCALE, 0));
                 spin->set_min(percent ? 1 : 0);
-                spin->set_max(percent ? 10000 : (c >= 4 ? 1000000 : 250));
+                spin->set_max(percent ? 10000 : (c >= 6 ? 1000000 : 250));
                 spin->set_step(1);
                 if (percent) spin->set_suffix("%");
-                spin->set_tooltip_text(tips[MIN(c / 2, 3)]);
-                spin->set_accessibility_name(String(difficulties[r]) + " " + (percent ? String(headers[0][c + 1]) : String(headers[0][c / 2 * 2 + 1]) + ", " + headers[1][c + 1]));
+                spin->set_tooltip_text(tips[MIN(c / 2, 4)]);
+                spin->set_accessibility_name(String(BUNDLE_LIMIT_DIFFICULTIES[r]) + " " + (percent ? String(headers[0][c + 1]) : String(headers[0][c / 2 * 2 + 1]) + ", " + headers[1][c + 1]));
+                if (c < 4) spin->connect(SceneStringName(value_changed), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_limits_drop_changed).bind(r, c));
                 grid->add_child(spin);
                 bundle_limits_spins.push_back(spin);
             }
         }
         box->add_child(grid);
+        bundle_limits_warning = memnew(Label);
+        bundle_limits_warning->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+        box->add_child(bundle_limits_warning);
         bundle_limits_dialog->add_child(box);
         bundle_limits_dialog->connect(SceneStringName(confirmed), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_limits_confirmed));
         bundle_limits_dialog->connect(SNAME("custom_action"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_limits_campaign_values));
         EditorNode::get_singleton()->get_gui_base()->add_child(bundle_limits_dialog);
     }
     const EDF6BundleProject::LogicalPack &pack = bundle_project.packs[p];
-    String text = "Pack: " + pack.name + ". The values go evenly from the first mission of the pack to the last one; a pack with one mission uses the first value. Players need Mod Platform 1.2.0; with an older one the pack plays with the campaign's values.";
+    String text = "Pack: " + pack.name + ". The values go evenly from the first mission of the pack to the last one; a pack with one mission uses the first value. Players need Mod Platform 1.2.1; with an older one the pack plays with the campaign's values.";
     if (!pack.mode_config_source_path.strip_edges().is_empty()) text += "\nThis pack uses a donor CONFIG.SGO now. Saving here removes it from the pack.";
     bundle_limits_label->set_text(text);
     _bundle_limits_campaign_values("campaign");
     for (int r = 0; r < EDF6BundleProject::DIFFICULTY_COUNT; r++) {
         const Dictionary row = pack.mode_limits.get(EDF6BundleProject::difficulty_name(r), Dictionary());
         SpinBox *const *spins = bundle_limits_spins.ptr() + r * BUNDLE_LIMIT_COLUMNS;
-        for (int i = 0; i < 3; i++) {
+        const Array drop = row.get("weapon_drop", Array());
+        if (drop.size() >= 2) _bundle_limits_set_drop(r, drop[0], drop[1], drop.size() == 3 ? int(drop[2]) : bundle_limits_drop_width[r]);
+        for (int i = 0; i < 2; i++) {
             const Array pair = row.get(BUNDLE_LIMIT_PAIRS[i], Array());
             if (pair.size() != 2) continue;
-            spins[i * 2]->set_value(pair[0]);
-            spins[i * 2 + 1]->set_value(pair[1]);
+            spins[4 + i * 2]->set_value(pair[0]);
+            spins[5 + i * 2]->set_value(pair[1]);
         }
-        for (int i = 0; i < 2; i++) if (row.has(BUNDLE_LIMIT_FACTORS[i])) spins[6 + i]->set_value(Math::round(double(row[BUNDLE_LIMIT_FACTORS[i]]) * 100.0));
+        for (int i = 0; i < 2; i++) if (row.has(BUNDLE_LIMIT_FACTORS[i])) spins[BUNDLE_LIMIT_PERCENT + i]->set_value(Math::round(double(row[BUNDLE_LIMIT_FACTORS[i]]) * 100.0));
     }
     bundle_limits_dialog->popup_centered();
 }
 
 void EDF6MissionStudioEditorPlugin::_bundle_limits_campaign_values(const String &p_action) {
     if (p_action != "campaign") return;
-    for (int i = 0; i < bundle_limits_spins.size(); i++) bundle_limits_spins[i]->set_value(BUNDLE_CAMPAIGN_LIMITS[i / BUNDLE_LIMIT_COLUMNS][i % BUNDLE_LIMIT_COLUMNS]);
+    for (int r = 0; r < EDF6BundleProject::DIFFICULTY_COUNT; r++) {
+        const int *campaign = BUNDLE_CAMPAIGN_LIMITS[r];
+        _bundle_limits_set_drop(r, campaign[1], campaign[3], campaign[3] - campaign[2]);
+        for (int c = 4; c < BUNDLE_LIMIT_COLUMNS; c++) bundle_limits_spins[r * BUNDLE_LIMIT_COLUMNS + c]->set_value(campaign[c]);
+    }
+}
+
+// The game keeps one width of the drop range per difficulty. Its range also reaches at least 1/20 of the climb from the
+// first to the last mission above the middle, so a narrower one is not possible.
+void EDF6MissionStudioEditorPlugin::_bundle_limits_set_drop(int p_row, int p_first, int p_last, int p_width) {
+    const int width = MAX(p_width, MAX(1, int(Math::ceil((p_last - p_first) / 20.0 - 0.95))));
+    bundle_limits_drop_width[p_row] = width;
+    SpinBox *const *spins = bundle_limits_spins.ptr() + p_row * BUNDLE_LIMIT_COLUMNS;
+    const int values[4] = { MAX(0, p_first - width), p_first, MAX(0, p_last - width), p_last };
+    for (int c = 0; c < 4; c++) {
+        spins[c]->set_block_signals(true);
+        spins[c]->set_value(values[c]);
+        spins[c]->set_block_signals(false);
+    }
+    String warning;
+    for (int r = 0; r < EDF6BundleProject::DIFFICULTY_COUNT; r++) {
+        const bool first = bundle_limits_spins[r * BUNDLE_LIMIT_COLUMNS]->get_value() > BUNDLE_HIGHEST_DROP;
+        const bool last = bundle_limits_spins[r * BUNDLE_LIMIT_COLUMNS + 2]->get_value() > BUNDLE_HIGHEST_DROP;
+        if (first || last) warning += String(warning.is_empty() ? "" : ", ") + BUNDLE_LIMIT_DIFFICULTIES[r] + (first && last ? "" : (first ? " (first mission)" : " (last mission)"));
+    }
+    bundle_limits_warning->set_text(warning.is_empty() ? String() : "No weapon will drop on " + warning + ": the strongest one the game drops is level " + itos(BUNDLE_HIGHEST_DROP) + ". Lower the lowest level.");
+}
+
+void EDF6MissionStudioEditorPlugin::_bundle_limits_drop_changed(double p_value, int p_row, int p_column) {
+    SpinBox *const *spins = bundle_limits_spins.ptr() + p_row * BUNDLE_LIMIT_COLUMNS;
+    const int pair = p_column / 2 * 2; // 0: first mission, 2: last mission
+    int lowest = int(spins[pair]->get_value());
+    int highest = int(spins[pair + 1]->get_value());
+    int width = bundle_limits_drop_width[p_row];
+    if (lowest > highest) {
+        if (p_column == pair) highest = MIN(lowest + width, 250); // typed a higher lowest level: the range moves up
+    } else if (p_column == pair || lowest > 0 || highest > width) {
+        width = highest - lowest; // a range cut off at level 0 keeps its width
+    }
+    _bundle_limits_set_drop(p_row, pair == 0 ? highest : int(spins[1]->get_value()), pair == 2 ? highest : int(spins[3]->get_value()), width);
 }
 
 void EDF6MissionStudioEditorPlugin::_bundle_limits_confirmed() {
@@ -4257,14 +4307,25 @@ void EDF6MissionStudioEditorPlugin::_bundle_limits_confirmed() {
         for (int c = 0; c < BUNDLE_LIMIT_COLUMNS; c++) value[c] = int(bundle_limits_spins[r * BUNDLE_LIMIT_COLUMNS + c]->get_value());
         const int *campaign = BUNDLE_CAMPAIGN_LIMITS[r];
         Dictionary row;
-        for (int i = 0; i < 3; i++) {
-            if (value[i * 2] == campaign[i * 2] && value[i * 2 + 1] == campaign[i * 2 + 1]) continue;
+        if (value[0] != campaign[0] || value[1] != campaign[1] || value[2] != campaign[2] || value[3] != campaign[3]) {
+            Array drop;
+            drop.push_back(value[1]);
+            drop.push_back(value[3]);
+            drop.push_back(bundle_limits_drop_width[r]);
+            row["weapon_drop"] = drop;
+        }
+        for (int i = 0; i < 2; i++) {
+            const int c = 4 + i * 2;
+            if (value[c] == campaign[c] && value[c + 1] == campaign[c + 1]) continue;
             Array pair;
-            pair.push_back(value[i * 2]);
-            pair.push_back(value[i * 2 + 1]);
+            pair.push_back(value[c]);
+            pair.push_back(value[c + 1]);
             row[BUNDLE_LIMIT_PAIRS[i]] = pair;
         }
-        for (int i = 0; i < 2; i++) if (value[6 + i] != campaign[6 + i]) row[BUNDLE_LIMIT_FACTORS[i]] = value[6 + i] / 100.0;
+        for (int i = 0; i < 2; i++) {
+            const int c = BUNDLE_LIMIT_PERCENT + i;
+            if (value[c] != campaign[c]) row[BUNDLE_LIMIT_FACTORS[i]] = value[c] / 100.0;
+        }
         if (!row.is_empty()) limits[EDF6BundleProject::difficulty_name(r)] = row;
     }
     const String undo_before = EDF6BundleProject::to_json(bundle_project);
@@ -4279,7 +4340,7 @@ void EDF6MissionStudioEditorPlugin::_bundle_limits_confirmed() {
     bundle_project = candidate;
     _bundle_refresh_tree();
     _register_bundle_snapshot_undo("Edit Pack Limits", undo_before);
-    _set_status(limits.is_empty() ? String("Pack limits saved: the campaign's values.") : String("Pack limits saved. Publish the Bundle to use them in the game; they need Mod Platform 1.2.0."));
+    _set_status(limits.is_empty() ? String("Pack limits saved: the campaign's values.") : String("Pack limits saved. Publish the Bundle to use them in the game; they need Mod Platform 1.2.1."));
 }
 
 void EDF6MissionStudioEditorPlugin::_bundle_add_pack() {

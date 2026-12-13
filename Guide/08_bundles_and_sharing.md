@@ -44,16 +44,20 @@ A pack uses the limits of the base campaign until you change them. To set your o
 
 | Column | What it does | Where it works |
 | --- | --- | --- |
-| **Weapon drop level** | Highest level of weapons that drop | Offline and online |
+| **Drop, first mission** and **Drop, last mission** | Lowest and highest level of weapons that drop | Offline and online |
 | **Online weapon limit** | Highest weapon level allowed | Online only |
 | **Online armor limit** | Most armor boxes that count | Online only |
 | **Enemy HP**, **Enemy attack** | Percent of the campaign's value for that difficulty | Offline and online |
 
-- The limits are for the whole pack. The first mission uses the **first mission** value, the last one the **last mission** value, and the missions between them go evenly from one to the other. A pack with one mission uses the first value.
+- The limits are for the whole pack. The first mission uses the **first mission** values, the last one the **last mission** values, and the missions between them go evenly from one to the other. A pack with one mission uses the first value.
 - For the same limit in every mission, enter the same number twice.
 - `0` in both boxes of a weapon or armor limit means no limit. Online, the game then lets players use everything they have.
+- For example, to get weapons of level 85 to 99 in every mission, enter `85` and `99` for both the first and the last mission.
+- The drop range is equally wide in every mission of a difficulty, because the game keeps one width. When you change one range, the lowest level of the other mission moves with it.
+- The strongest base-game weapon that drops is level 95, and only a few are above 92. If the lowest level is above 95, no weapon drops and the window warns you.
+- The armor limit counts armor boxes, and the game shows armor points. Armor points are 200 + 0.56 per box for Ranger and Air Raider, 150 + 0.35 for Wing Diver, 250 + 0.595 for Fencer. A limit of 500 shows as 480, 325 and 547.
 - A pack with its own limits shows **[own limits]** in the Bundle tree.
-- Every player needs **Mod Platform 1.2.0**. An older version ignores these limits and the pack plays with the campaign's.
+- Every player needs **Mod Platform 1.2.1**. An older version ignores these limits and the pack plays with the campaign's.
 - The limits cannot be used together with a donor `CONFIG.SGO`. Saving limits removes the donor from the pack.
 
 ### Add, open, refresh, and reorder missions
@@ -98,7 +102,7 @@ Every **Map Copy** or custom map used by a mission in your Bundle must be regist
 
 ## Share your Bundle with other players
 
-Players who want to play your Bundle need **EDF6 Mod Platform 1.2.0** installed in their **EARTH DEFENSE FORCE 6** folder (see [01. Install and first start](01_install_and_first_start.md#install-mod-platform-120-once)).
+Players who want to play your Bundle need **EDF6 Mod Platform 1.2.1** installed in their **EARTH DEFENSE FORCE 6** folder (see [01. Install and first start](01_install_and_first_start.md#install-mod-platform-121-once)).
 
 1. Zip the published folder `<project>\output\MissionBundles\<bundle_id>\` (keep the `<bundle_id>` folder with `bundle.json` inside it).
 2. Players extract `<bundle_id>` into `<EDF6 game folder>\Mods\MissionBundles\<bundle_id>\` while the game is closed.

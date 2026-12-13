@@ -40,7 +40,7 @@ The main features in this guide were played in **EARTH DEFENSE FORCE 6**. These 
 
 - **Androids and routes**: small and medium androids never walk a route, big ones only with **Active** off. See [04. Missions](04_missions.md#routes-and-waypoints).
 - **Destructible objects in a Map Source** (**Enable Destructible**): this release has no textures for them, so the build stops with a message. Breakable objects of the game keep working in a **Map Copy**.
-- **Own weapon, armor and enemy limits** are set for a whole pack, not for one mission, and need **Mod Platform 1.2.0**. An older version ignores them without a message, and the pack plays with the campaign's limits. They are not tested in the game yet. See [08. Bundles and sharing](08_bundles_and_sharing.md#weapon-armor-and-enemy-limits-of-a-pack).
+- **Own weapon, armor and enemy limits** are set for a whole pack, not for one mission, and need **Mod Platform 1.2.1**. An older version ignores them without a message, and the pack plays with the campaign's limits. They are not tested in the game yet. See [08. Bundles and sharing](08_bundles_and_sharing.md#weapon-armor-and-enemy-limits-of-a-pack).
 - **Donor `CONFIG.SGO` of a pack** (advanced settings): every player then needs the mission list of the mod the file comes from in `Mods\MISSION`. Without it the game does not start while the Bundle is installed. Use it only for your own tests.
 - **Rare shutdown crash (`0xC0000374`)**: closing the editor sometimes records this Windows error (cause unknown). Save before closing; no project was damaged by it so far.
 - **Maps made or expanded with an older beta** can have wrong ground collision. Make them again with this version. **Bundles with routes** must be published again.

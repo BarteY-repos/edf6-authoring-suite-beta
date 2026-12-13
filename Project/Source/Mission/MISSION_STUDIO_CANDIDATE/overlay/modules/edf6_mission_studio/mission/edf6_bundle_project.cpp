@@ -467,9 +467,10 @@ static bool _bundle_read_limits(const Variant &p_value, const String &p_pack_id,
             const double highest = key == "armor_limit" ? 1000000.0 : 250.0;
             if (key != "weapon_drop" && key != "weapon_limit" && key != "armor_limit") { r_error = where + "unknown value " + field + "."; return false; }
             const Array pair = value.get_type() == Variant::ARRAY ? Array(value) : Array();
-            if (pair.size() != 2) { r_error = where + field + " needs two numbers: first mission, last mission."; return false; }
+            // weapon_drop: [highest in the first mission, highest in the last mission, levels below]; without the third the campaign's width.
+            if (pair.size() != 2 && !(key == "weapon_drop" && pair.size() == 3)) { r_error = where + field + " needs two numbers: first mission, last mission."; return false; }
             Array whole;
-            for (int n = 0; n < 2; n++) {
+            for (int n = 0; n < pair.size(); n++) {
                 const double number = pair[n];
                 if (!pair[n].is_num() || !(number >= 0.0 && number <= highest) || number != Math::floor(number)) { r_error = where + field + " must be a whole number from 0 to " + itos(int64_t(highest)) + "."; return false; }
                 whole.push_back(int64_t(number));

@@ -4,9 +4,9 @@
 
 ---
 
-## Install or update Mod Platform 1.2.0 (once)
+## Install or update Mod Platform 1.2.1 (once)
 
-You only need to copy the **Mod Platform 1.2.0** loader files into your game folder once (or when updating from an older version). Own weapon, armor and enemy limits of a pack need **1.2.0**. Mission thumbnails, multi-language mission texts, custom pack mode descriptions, and scrollable long pack lists need **1.1.0** or newer.
+You only need to copy the **Mod Platform 1.2.1** loader files into your game folder once (or when updating from an older version). Own weapon, armor and enemy limits of a pack need **1.2.1**. Mission thumbnails, multi-language mission texts, custom pack mode descriptions, and scrollable long pack lists need **1.1.0** or newer.
 
 > [!WARNING]
 > **Close EARTH DEFENSE FORCE 6 before copying or removing any loader files.**
@@ -19,7 +19,7 @@ You only need to copy the **Mod Platform 1.2.0** loader files into your game fol
    - `winmm.dll` (next to `EDF6.exe`)
    - `Mods\.edf6ml\EDF6MLCore.dll`
    - `Mods\Plugins\Patcher.dll`
-3. Start **EARTH DEFENSE FORCE 6** once and close it again to confirm the loader starts cleanly (`EDF6ModLoader.log` appears in the game folder and starts with the loader version `1.2.0`).
+3. Start **EARTH DEFENSE FORCE 6** once and close it again to confirm the loader starts cleanly (`EDF6ModLoader.log` appears in the game folder and starts with the loader version `1.2.1`).
 
 ### How to roll back or remove Mod Platform
 
