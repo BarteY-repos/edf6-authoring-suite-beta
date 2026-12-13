@@ -33,7 +33,7 @@ You need 64-bit Windows 10 or 11 and a graphics card with Vulkan.
 - Small and medium androids never walk a route. Big ones do only with **Active** off.
 - Windows sometimes records error `0xC0000374` when the editor closes. Save before you close it.
 - Own trees do not sway in the wind.
-- Own weapon, armor and enemy limits work for a whole pack of a Bundle, not for one mission. They need Mod Platform 1.2.1 (an older one ignores them) and are not tested in the game yet.
+- Own weapon, armor and enemy limits work for a whole pack of a Bundle, not for one mission. They need Mod Platform 1.2.1 (an older one ignores them). Tested in the game on one PC, not with two players.
 
 All limits are in [Known limits](Guide/11_known_limits.md). When you report a problem, add the text from **EDF6 > Open Tool Log**, and `EDF6ModLoader.log` from the game folder if it happened in the game.
 
