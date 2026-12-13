@@ -23,6 +23,7 @@ You need 64-bit Windows 10 or 11 and a graphics card with Vulkan.
 
 ## Not tested yet
 
+- The editor on other computers. So far it has run on one Windows 10 PC.
 - Online play with two PCs. Everyone in the room needs the same Bundle and the same Mod Platform version.
 - Mission titles and descriptions in every game language.
 - Weapon mods through Mod Platform.
@@ -39,13 +40,12 @@ All limits are in [Known limits](Guide/11_known_limits.md). When you report a pr
 
 ## Source
 
-The source of the editor and its map tools is in this repository, except seven small files that only the zip has. [BUILD.md](BUILD.md) shows how to build it on Godot 4.7.2.
+The source of the editor and its map tools is in this repository, except five small files that only the zip has. [BUILD.md](BUILD.md) shows how to build it on Godot 4.7.2.
 
 ## Thanks
 
-BlueAmulet, Ktaro, hajisensai, AUK233, KittopiaCreator, FevGrave, SwordStrike and Novae: thank you for your tools, research and help.
-
-I have most likely forgotten someone. If that is you, tell me and I will add you.
+In no particular order - BlueAmulet, Ktaro, hajisensai, AUK233, KittopiaCreator, FevGrave, SwordStrike and Novae: a massive thank you for your tools, research and help. This release wouldn't be possible without you.
+I am sure I have forgotten a few people. If you feel you should be on this list, please let me know. You are most likely right.
 
 ## License
 
