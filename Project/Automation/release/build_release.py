@@ -46,10 +46,11 @@ INPUTS = {
     "numpy_dir": "folder with numpy, numpy.libs and numpy-*.dist-info",
     "voxel_addon": "the zylann.voxel add-on",
     "mod_platform_repo": "EDF6-Mod-Platform checkout with OUTPUT_MOD_PLATFORM built",
+    "guide": "folder with the user guide (Guide of a release)",
     "mod_platform_bridge": "folder with AUTHORING_TEST_BRIDGE.* and internal/ (ModPlatform of a release)",
 }
 LOCAL_PATHS = HERE / "release_paths.local.json"  # the same keys, so that they need not be typed; not in Git
-GUIDE = next((g for g in ("docs/user_guide", "Guide") if (REPO / g).is_dir()), "Guide")
+GUIDE = "docs/user_guide"  # only in the private repository; the public one has it as its wiki
 MODULE = "Project/Source/Mission/MISSION_STUDIO_CANDIDATE/overlay/modules/edf6_mission_studio/"
 
 
@@ -361,10 +362,10 @@ def main() -> int:
     print("Mod Platform ...", flush=True)
     mp_commit = _mod_platform(out, args.mod_platform_repo, args.mod_platform_bridge)
     _notices(out, args.godot_src, args.python_home, args.numpy_dir, args.voxel_addon)
-    for rel in _git("ls-files", "--", GUIDE).splitlines():
-        dst = out / "Guide" / Path(rel).relative_to(GUIDE)
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(REPO / rel, dst)
+    (out / "Guide").mkdir()
+    for page in args.guide.glob("*.md"):
+        shutil.copy2(page, out / "Guide")
+    shutil.copytree(args.guide / "images", out / "Guide" / "images")
     for page in (out / "Guide").glob("*.md"):  # notes for the authors of the guide
         page.write_text(without_author_notes(page.read_text(encoding="utf-8")), encoding="utf-8")
     (out / "README.txt").write_text(README.format(version=version), encoding="utf-8")

@@ -17,7 +17,7 @@ A map and mission editor for **EARTH DEFENSE FORCE 6** on PC. No scripting neede
 1. Download the zip from [Releases](../../releases) and unpack all of it to a normal folder, not Program Files.
 2. To play your missions, copy the contents of `ModPlatform\game_files` into the game folder, with the game closed. This is EDF6 Mod Platform 1.2.1. Skip it if you already have 1.2.1. The editor itself works without it: you can make, check and publish maps and missions first.
 3. Start `EDF6AuthoringSuite.exe`. Windows may warn about it because the file is not signed: **More info > Run anyway**.
-4. Read the [guide](Guide/00_README.md). [Chapter 3](Guide/03_first_mission_in_the_game.md) takes you to your first mission in the game.
+4. Read the [guide](../../wiki); the zip has it too, in `Guide`. [Chapter 3](../../wiki/03-Your-first-mission-in-the-game) takes you to your first mission in the game.
 
 You need 64-bit Windows 10 or 11 and a graphics card with Vulkan.
 
@@ -36,7 +36,7 @@ You need 64-bit Windows 10 or 11 and a graphics card with Vulkan.
 - Own trees do not sway in the wind.
 - Own weapon, armor and enemy limits work for a whole pack of a Bundle, not for one mission. They need Mod Platform 1.2.1 (an older one ignores them). Tested in the game on one PC, not with two players.
 
-All limits are in [Known limits](Guide/11_known_limits.md). When you report a problem, add the text from **EDF6 > Open Tool Log**, and `EDF6ModLoader.log` from the game folder if it happened in the game.
+All limits are in [Known limits](../../wiki/11-Known-limits). When you report a problem, add the text from **EDF6 > Open Tool Log**, and `EDF6ModLoader.log` from the game folder if it happened in the game.
 
 ## Source
 
