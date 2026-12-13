@@ -1,0 +1,7817 @@
+{
+  "schema": "edf6_havok_2020_collision_type_schema_v1",
+  "sdk_version": "20200100",
+  "canonical_type_count": 219,
+  "notes": [
+    "Static reverse-engineered schema. Converter does not need to open an EDF6 map at runtime.",
+    "IDs are canonical writer IDs chosen from the known-working Desert schema; hknpSphereShape is appended from NW_EUROPE01.",
+    "All 218 working-schema type names and hknpSphereShape occur in the supplied EDF.dll; this supports game-global rather than map-local ownership.",
+    "This is researched format knowledge, not copied TYPE section bytes."
+  ],
+  "evidence_sources": {
+    "DESERT_WORKING_CONTROL": {
+      "sha256": "b57cfe23e7070431d79b3928d12168712c0c972b1469e80fa4accb48d4719e91"
+    },
+    "NW_EUROPE01_NATIVE": {
+      "sha256": "be833a4747cee03789544c9f1a6611274ea7c68bc1eb9a83e46e989cd54067b7"
+    },
+    "EDF_DLL": {
+      "sha256": "0d5092393a1b9d8f1b75b0c93d8a8f65615a36a92c46e40349c2b66c733d0916"
+    }
+  },
+  "types": [
+    {
+      "id": 1,
+      "name": "hkRootLevelContainer",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "namedVariants",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 2
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "hkArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 3,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 3
+        },
+        {
+          "name": "tAllocator",
+          "value_kind": "type",
+          "type_id": 4
+        }
+      ],
+      "members": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 5
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "hkRootLevelContainer::NamedVariant",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 12,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "name",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 8
+        },
+        {
+          "name": "className",
+          "flags": 36,
+          "byte_offset": 4,
+          "type_id": 8
+        },
+        {
+          "name": "variant",
+          "flags": 36,
+          "byte_offset": 8,
+          "type_id": 9
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "hkContainerHeapAllocator",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "T*",
+      "parent_id": 0,
+      "optbits": 27,
+      "format": 6,
+      "subtype_id": 6,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 64,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 6
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "void",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "int",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 33284,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "hkStringPtr",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 131,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "stringAndFlag",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 10
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "hkRefVariant",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 11,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "char*",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 3,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "hkReferencedObject",
+      "parent_id": 19,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 4,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 2,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "char",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 8196,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "hknpPhysicsSceneData",
+      "parent_id": 11,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 8,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "systemDatas",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 14
+        },
+        {
+          "name": "worldCinfo",
+          "flags": 34,
+          "byte_offset": 4,
+          "type_id": 17
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "hkArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 15,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 15
+        },
+        {
+          "name": "tAllocator",
+          "value_kind": "type",
+          "type_id": 4
+        }
+      ],
+      "members": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 5
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 16,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 16
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "hknpPhysicsSystemData",
+      "parent_id": 11,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 4,
+      "byte_size": 56,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "materials",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 50
+        },
+        {
+          "name": "motionProperties",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 52
+        },
+        {
+          "name": "bodyCinfos",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 54
+        },
+        {
+          "name": "constraintCinfos",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 56
+        },
+        {
+          "name": "name",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 8
+        },
+        {
+          "name": "constraintGroupCInfo",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 58
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "T*",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 6,
+      "subtype_id": 18,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 18
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 18,
+      "name": "hknpRefWorldCinfo",
+      "parent_id": 11,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 208,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "info",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 26
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 19,
+      "name": "hkBaseObject",
+      "parent_id": 0,
+      "optbits": 57,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 16,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 20,
+      "name": "hknpMaterialPalette",
+      "parent_id": 11,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "entries",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 21
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 21,
+      "name": "hkArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 22,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 22
+        },
+        {
+          "name": "tAllocator",
+          "value_kind": "type",
+          "type_id": 4
+        }
+      ],
+      "members": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 5
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 22,
+      "name": "hknpMaterialDescriptor",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 12,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "name",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 8
+        },
+        {
+          "name": "material",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 23
+        },
+        {
+          "name": "materialId",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 25
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 23,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 24,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 24
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 24,
+      "name": "hknpRefMaterial",
+      "parent_id": 11,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 60,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "material",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 51
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 25,
+      "name": "unsigned short",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 16388,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 2,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 26,
+      "name": "hknpWorldCinfo",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 16,
+      "byte_size": 208,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 5,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "bodyBufferCapacity",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 27
+        },
+        {
+          "name": "motionBufferCapacity",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 27
+        },
+        {
+          "name": "constraintBufferCapacity",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 27
+        },
+        {
+          "name": "constraintGroupBufferCapacity",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 27
+        },
+        {
+          "name": "useBodyBacklinkBuffer",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 28
+        },
+        {
+          "name": "particlesColliderBufferCapacity",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 27
+        },
+        {
+          "name": "materialLibrary",
+          "flags": 32,
+          "byte_offset": 24,
+          "type_id": 29
+        },
+        {
+          "name": "motionPropertiesLibrary",
+          "flags": 32,
+          "byte_offset": 28,
+          "type_id": 31
+        },
+        {
+          "name": "qualityLibrary",
+          "flags": 32,
+          "byte_offset": 32,
+          "type_id": 33
+        },
+        {
+          "name": "simulationType",
+          "flags": 32,
+          "byte_offset": 36,
+          "type_id": 35
+        },
+        {
+          "name": "numSplitterCells",
+          "flags": 32,
+          "byte_offset": 40,
+          "type_id": 27
+        },
+        {
+          "name": "gravity",
+          "flags": 32,
+          "byte_offset": 48,
+          "type_id": 36
+        },
+        {
+          "name": "airDensity",
+          "flags": 32,
+          "byte_offset": 64,
+          "type_id": 37
+        },
+        {
+          "name": "enableContactCaching",
+          "flags": 32,
+          "byte_offset": 68,
+          "type_id": 28
+        },
+        {
+          "name": "mergeEventsBeforeDispatch",
+          "flags": 32,
+          "byte_offset": 69,
+          "type_id": 28
+        },
+        {
+          "name": "broadPhaseType",
+          "flags": 32,
+          "byte_offset": 70,
+          "type_id": 35
+        },
+        {
+          "name": "safeRegionAabb",
+          "flags": 32,
+          "byte_offset": 80,
+          "type_id": 38
+        },
+        {
+          "name": "broadPhaseConfig",
+          "flags": 32,
+          "byte_offset": 112,
+          "type_id": 39
+        },
+        {
+          "name": "collisionFilter",
+          "flags": 32,
+          "byte_offset": 116,
+          "type_id": 41
+        },
+        {
+          "name": "shapeTagCodec",
+          "flags": 32,
+          "byte_offset": 120,
+          "type_id": 43
+        },
+        {
+          "name": "collisionTolerance",
+          "flags": 32,
+          "byte_offset": 124,
+          "type_id": 37
+        },
+        {
+          "name": "relativeCollisionAccuracy",
+          "flags": 32,
+          "byte_offset": 128,
+          "type_id": 37
+        },
+        {
+          "name": "aabbMargin",
+          "flags": 32,
+          "byte_offset": 132,
+          "type_id": 37
+        },
+        {
+          "name": "enableWeldingForDefaultObjects",
+          "flags": 32,
+          "byte_offset": 136,
+          "type_id": 28
+        },
+        {
+          "name": "enableWeldingForCriticalObjects",
+          "flags": 32,
+          "byte_offset": 137,
+          "type_id": 28
+        },
+        {
+          "name": "weldingConfig",
+          "flags": 32,
+          "byte_offset": 140,
+          "type_id": 45
+        },
+        {
+          "name": "enableSdfEdgeCollisions",
+          "flags": 32,
+          "byte_offset": 144,
+          "type_id": 28
+        },
+        {
+          "name": "enableCollideWorkStealing",
+          "flags": 32,
+          "byte_offset": 145,
+          "type_id": 28
+        },
+        {
+          "name": "particlesLandscapeQuadCacheSize",
+          "flags": 32,
+          "byte_offset": 148,
+          "type_id": 27
+        },
+        {
+          "name": "solverTau",
+          "flags": 32,
+          "byte_offset": 152,
+          "type_id": 37
+        },
+        {
+          "name": "solverDamp",
+          "flags": 32,
+          "byte_offset": 156,
+          "type_id": 37
+        },
+        {
+          "name": "solverIterations",
+          "flags": 32,
+          "byte_offset": 160,
+          "type_id": 27
+        },
+        {
+          "name": "solverMicrosteps",
+          "flags": 32,
+          "byte_offset": 164,
+          "type_id": 27
+        },
+        {
+          "name": "enableDeactivation",
+          "flags": 32,
+          "byte_offset": 168,
+          "type_id": 28
+        },
+        {
+          "name": "enablePenetrationRecovery",
+          "flags": 32,
+          "byte_offset": 169,
+          "type_id": 28
+        },
+        {
+          "name": "useLegacyRestitution",
+          "flags": 32,
+          "byte_offset": 170,
+          "type_id": 28
+        },
+        {
+          "name": "maxApproachSpeedForHighQualitySolver",
+          "flags": 32,
+          "byte_offset": 172,
+          "type_id": 37
+        },
+        {
+          "name": "bodyIntegrator",
+          "flags": 32,
+          "byte_offset": 176,
+          "type_id": 46
+        },
+        {
+          "name": "adjustSolverSettingsBasedOnTimestep",
+          "flags": 32,
+          "byte_offset": 180,
+          "type_id": 28
+        },
+        {
+          "name": "expectedDeltaTime",
+          "flags": 32,
+          "byte_offset": 184,
+          "type_id": 37
+        },
+        {
+          "name": "minSolverIterations",
+          "flags": 32,
+          "byte_offset": 188,
+          "type_id": 27
+        },
+        {
+          "name": "maxSolverIterations",
+          "flags": 32,
+          "byte_offset": 192,
+          "type_id": 27
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 27,
+      "name": "hkInt32",
+      "parent_id": 7,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 28,
+      "name": "hkBool",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 8194,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "bool",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 12
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 29,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 30,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 30
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 30,
+      "name": "hknpMaterialLibrary",
+      "parent_id": 11,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 16,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 6,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "materials",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 103
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 31,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 32,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 32
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 32,
+      "name": "hknpMotionPropertiesLibrary",
+      "parent_id": 11,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 16,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 5,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "motionProperties",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 106
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 33,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 34,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 34
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 34,
+      "name": "hknpBodyQualityLibrary",
+      "parent_id": 11,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 768,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 1,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "qualities",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 109
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 35,
+      "name": "unsigned char",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 8196,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 36,
+      "name": "hkVector4",
+      "parent_id": 48,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "hkReal",
+      "parent_id": 49,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 38,
+      "name": "hkAabb",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 32,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "min",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 36
+        },
+        {
+          "name": "max",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 36
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 39,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 40,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 40
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 40,
+      "name": "hknpBroadPhaseConfig",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 41,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 42,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 42
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 42,
+      "name": "hknpCollisionFilter",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 43,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 44,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 44
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 44,
+      "name": "hknpShapeTagCodec",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 45,
+      "name": "hknpWeldingConfig",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "relativeGhostPlaneThreshold",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 37
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 46,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 47,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 47
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 47,
+      "name": "hknpBodyIntegrator",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 48,
+      "name": "hkVector4f",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 1064,
+      "subtype_id": 49,
+      "version": 0,
+      "byte_size": 16,
+      "alignment": 16400,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 49,
+      "name": "float",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 1525253,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 50,
+      "name": "hkArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 51,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 51
+        },
+        {
+          "name": "tAllocator",
+          "value_kind": "type",
+          "type_id": 4
+        }
+      ],
+      "members": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 5
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 51,
+      "name": "hknpMaterial",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 6,
+      "byte_size": 60,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "name",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 8
+        },
+        {
+          "name": "surfaceVelocity",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 68
+        },
+        {
+          "name": "isExclusive",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 65
+        },
+        {
+          "name": "flags",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 70
+        },
+        {
+          "name": "triggerType",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 71
+        },
+        {
+          "name": "triggerManifoldTolerance",
+          "flags": 32,
+          "byte_offset": 17,
+          "type_id": 74
+        },
+        {
+          "name": "dynamicFriction",
+          "flags": 32,
+          "byte_offset": 18,
+          "type_id": 75
+        },
+        {
+          "name": "staticFriction",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 75
+        },
+        {
+          "name": "restitution",
+          "flags": 32,
+          "byte_offset": 22,
+          "type_id": 75
+        },
+        {
+          "name": "frictionCombinePolicy",
+          "flags": 32,
+          "byte_offset": 24,
+          "type_id": 76
+        },
+        {
+          "name": "restitutionCombinePolicy",
+          "flags": 32,
+          "byte_offset": 25,
+          "type_id": 76
+        },
+        {
+          "name": "weldingTolerance",
+          "flags": 32,
+          "byte_offset": 28,
+          "type_id": 37
+        },
+        {
+          "name": "maxContactImpulse",
+          "flags": 32,
+          "byte_offset": 32,
+          "type_id": 37
+        },
+        {
+          "name": "fractionOfClippedImpulseToApply",
+          "flags": 32,
+          "byte_offset": 36,
+          "type_id": 37
+        },
+        {
+          "name": "massChangerCategory",
+          "flags": 32,
+          "byte_offset": 40,
+          "type_id": 78
+        },
+        {
+          "name": "massChangerHeavyObjectFactor",
+          "flags": 32,
+          "byte_offset": 42,
+          "type_id": 75
+        },
+        {
+          "name": "softContactForceFactor",
+          "flags": 32,
+          "byte_offset": 44,
+          "type_id": 75
+        },
+        {
+          "name": "softContactDampFactor",
+          "flags": 32,
+          "byte_offset": 46,
+          "type_id": 75
+        },
+        {
+          "name": "softContactSeparationVelocity",
+          "flags": 32,
+          "byte_offset": 48,
+          "type_id": 74
+        },
+        {
+          "name": "disablingCollisionsBetweenCvxCvxDynamicObjectsDistance",
+          "flags": 32,
+          "byte_offset": 50,
+          "type_id": 75
+        },
+        {
+          "name": "userData",
+          "flags": 32,
+          "byte_offset": 52,
+          "type_id": 62
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 52,
+      "name": "hkArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 53,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 53
+        },
+        {
+          "name": "tAllocator",
+          "value_kind": "type",
+          "type_id": 4
+        }
+      ],
+      "members": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 5
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 53,
+      "name": "hknpMotionProperties",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 5,
+      "byte_size": 104,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "isExclusive",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 65
+        },
+        {
+          "name": "flags",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 70
+        },
+        {
+          "name": "gravityFactor",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 37
+        },
+        {
+          "name": "timeFactor",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 37
+        },
+        {
+          "name": "maxLinearSpeed",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 37
+        },
+        {
+          "name": "maxAngularSpeed",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 37
+        },
+        {
+          "name": "linearDamping",
+          "flags": 32,
+          "byte_offset": 24,
+          "type_id": 37
+        },
+        {
+          "name": "angularDamping",
+          "flags": 32,
+          "byte_offset": 28,
+          "type_id": 37
+        },
+        {
+          "name": "solverStabilizationSpeedThreshold",
+          "flags": 32,
+          "byte_offset": 32,
+          "type_id": 37
+        },
+        {
+          "name": "solverStabilizationSpeedReduction",
+          "flags": 32,
+          "byte_offset": 36,
+          "type_id": 37
+        },
+        {
+          "name": "deactivationSettings",
+          "flags": 32,
+          "byte_offset": 40,
+          "type_id": 84
+        },
+        {
+          "name": "fullCastSettings",
+          "flags": 32,
+          "byte_offset": 64,
+          "type_id": 85
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 54,
+      "name": "hkArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 55,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 55
+        },
+        {
+          "name": "tAllocator",
+          "value_kind": "type",
+          "type_id": 4
+        }
+      ],
+      "members": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 5
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 55,
+      "name": "hknpPhysicsSystemData::bodyCinfoWithAttachment",
+      "parent_id": 86,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 160,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "attachedBody",
+          "flags": 32,
+          "byte_offset": 148,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 56,
+      "name": "hkArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 57,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 57
+        },
+        {
+          "name": "tAllocator",
+          "value_kind": "type",
+          "type_id": 4
+        }
+      ],
+      "members": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 5
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 57,
+      "name": "hknpConstraintCinfo",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 58,
+      "name": "hknpConstraintGroupCinfo",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 36,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "microStepMultiplier",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "enableDirectSolver",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 59
+        },
+        {
+          "name": "directSolverSettings",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 60
+        },
+        {
+          "name": "desiredGroupId",
+          "flags": 32,
+          "byte_offset": 24,
+          "type_id": 61
+        },
+        {
+          "name": "userData",
+          "flags": 32,
+          "byte_offset": 28,
+          "type_id": 62
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 59,
+      "name": "bool",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 8194,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 60,
+      "name": "hknpConstraintGroupDirectSolverSettings",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 16,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "matrixType",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 63
+        },
+        {
+          "name": "regularizationMultiplier",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 49
+        },
+        {
+          "name": "maxLinearAccelerationPerSubstep",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 49
+        },
+        {
+          "name": "maxAngularAccelerationPerSubstep",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 49
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 61,
+      "name": "hknpConstraintGroupId",
+      "parent_id": 64,
+      "optbits": 4,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 62,
+      "name": "hkUint64",
+      "parent_id": 66,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 63,
+      "name": "hknpConstraintGroupDirectSolverSettings::MatrixType",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 8196,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 64,
+      "name": "hkHandle",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 65
+        },
+        {
+          "name": "vINVALID_VALUE",
+          "value_kind": "int",
+          "value": 2147483647
+        }
+      ],
+      "members": [
+        {
+          "name": "value",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 65
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 65,
+      "name": "hkUint32",
+      "parent_id": 67,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 66,
+      "name": "unsigned long long",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 65540,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 8,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 67,
+      "name": "unsigned int",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 32772,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 68,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 69,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 69
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 69,
+      "name": "hknpSurfaceVelocity",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 70,
+      "name": "hknpCollisionFlags",
+      "parent_id": 80,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 71,
+      "name": "hkEnum",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 8196,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tENUM",
+          "value_kind": "type",
+          "type_id": 72
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 73
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 72,
+      "name": "hknpMaterial::TriggerType",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 73,
+      "name": "hkUint8",
+      "parent_id": 35,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 74,
+      "name": "hkUFloat8",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "value",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 75,
+      "name": "hkHalf16",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 476677,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 2,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "value",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 82
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 76,
+      "name": "hkEnum",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 8196,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tENUM",
+          "value_kind": "type",
+          "type_id": 77
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 73
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 77,
+      "name": "hknpMaterial::CombinePolicy",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 78,
+      "name": "hkEnum",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 8196,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tENUM",
+          "value_kind": "type",
+          "type_id": 79
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 73
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 79,
+      "name": "hknpMaterial::MassChangerCategory",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 80,
+      "name": "hkFlags",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 33284,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tBITS",
+          "value_kind": "type",
+          "type_id": 81
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 7
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 81,
+      "name": "hknpCollisionFlags::Enum",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 82,
+      "name": "hkInt16",
+      "parent_id": 83,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 83,
+      "name": "short",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 16900,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 2,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 84,
+      "name": "hknpMotionProperties::DeactivationSettings",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 24,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "maxDistSqrd",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 37
+        },
+        {
+          "name": "maxRotSqrd",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 37
+        },
+        {
+          "name": "invBlockSize",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 37
+        },
+        {
+          "name": "pathingUpperThreshold",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 82
+        },
+        {
+          "name": "pathingLowerThreshold",
+          "flags": 32,
+          "byte_offset": 14,
+          "type_id": 82
+        },
+        {
+          "name": "numDeactivationFrequencyPasses",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 73
+        },
+        {
+          "name": "deactivationVelocityScaleSquare",
+          "flags": 32,
+          "byte_offset": 17,
+          "type_id": 73
+        },
+        {
+          "name": "minimumPathingVelocityScaleSquare",
+          "flags": 32,
+          "byte_offset": 18,
+          "type_id": 73
+        },
+        {
+          "name": "spikingVelocityScaleThresholdSquared",
+          "flags": 32,
+          "byte_offset": 19,
+          "type_id": 73
+        },
+        {
+          "name": "minimumSpikingVelocityScaleSquared",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 85,
+      "name": "hknpMotionProperties::FullCastSettings",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 40,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "minSeparation",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 37
+        },
+        {
+          "name": "minExtraSeparation",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 37
+        },
+        {
+          "name": "toiSeparation",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 37
+        },
+        {
+          "name": "toiExtraSeparation",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 37
+        },
+        {
+          "name": "toiAccuracy",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 37
+        },
+        {
+          "name": "relativeSafeDeltaTime",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 37
+        },
+        {
+          "name": "absoluteSafeDeltaTime",
+          "flags": 32,
+          "byte_offset": 24,
+          "type_id": 37
+        },
+        {
+          "name": "keepTime",
+          "flags": 32,
+          "byte_offset": 28,
+          "type_id": 37
+        },
+        {
+          "name": "keepDistance",
+          "flags": 32,
+          "byte_offset": 32,
+          "type_id": 37
+        },
+        {
+          "name": "maxIterations",
+          "flags": 32,
+          "byte_offset": 36,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 86,
+      "name": "hknpBodyCinfo",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 8,
+      "byte_size": 160,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "shape",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 87
+        },
+        {
+          "name": "flags",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 70
+        },
+        {
+          "name": "collisionCntrl",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 89
+        },
+        {
+          "name": "collisionFilterInfo",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 65
+        },
+        {
+          "name": "materialId",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 25
+        },
+        {
+          "name": "qualityId",
+          "flags": 32,
+          "byte_offset": 18,
+          "type_id": 35
+        },
+        {
+          "name": "name",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 8
+        },
+        {
+          "name": "userData",
+          "flags": 32,
+          "byte_offset": 24,
+          "type_id": 62
+        },
+        {
+          "name": "motionType",
+          "flags": 32,
+          "byte_offset": 32,
+          "type_id": 35
+        },
+        {
+          "name": "position",
+          "flags": 32,
+          "byte_offset": 48,
+          "type_id": 36
+        },
+        {
+          "name": "orientation",
+          "flags": 32,
+          "byte_offset": 64,
+          "type_id": 90
+        },
+        {
+          "name": "linearVelocity",
+          "flags": 32,
+          "byte_offset": 80,
+          "type_id": 36
+        },
+        {
+          "name": "angularVelocity",
+          "flags": 32,
+          "byte_offset": 96,
+          "type_id": 36
+        },
+        {
+          "name": "mass",
+          "flags": 32,
+          "byte_offset": 112,
+          "type_id": 37
+        },
+        {
+          "name": "massDistribution",
+          "flags": 32,
+          "byte_offset": 116,
+          "type_id": 91
+        },
+        {
+          "name": "dragProperties",
+          "flags": 32,
+          "byte_offset": 120,
+          "type_id": 93
+        },
+        {
+          "name": "motionPropertiesId",
+          "flags": 32,
+          "byte_offset": 124,
+          "type_id": 25
+        },
+        {
+          "name": "desiredBodyId",
+          "flags": 32,
+          "byte_offset": 128,
+          "type_id": 95
+        },
+        {
+          "name": "motionId",
+          "flags": 32,
+          "byte_offset": 132,
+          "type_id": 67
+        },
+        {
+          "name": "collisionLookAheadDistance",
+          "flags": 32,
+          "byte_offset": 136,
+          "type_id": 37
+        },
+        {
+          "name": "localFrame",
+          "flags": 32,
+          "byte_offset": 140,
+          "type_id": 96
+        },
+        {
+          "name": "activationPriority",
+          "flags": 32,
+          "byte_offset": 144,
+          "type_id": 98
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 87,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 88,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 88
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 88,
+      "name": "hknpShape",
+      "parent_id": 11,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 6,
+      "byte_size": 24,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "type",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 122
+        },
+        {
+          "name": "dispatchType",
+          "flags": 34,
+          "byte_offset": 1,
+          "type_id": 124
+        },
+        {
+          "name": "flags",
+          "flags": 34,
+          "byte_offset": 2,
+          "type_id": 126
+        },
+        {
+          "name": "numShapeKeyBits",
+          "flags": 34,
+          "byte_offset": 4,
+          "type_id": 73
+        },
+        {
+          "name": "convexRadius",
+          "flags": 34,
+          "byte_offset": 8,
+          "type_id": 37
+        },
+        {
+          "name": "userData",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 62
+        },
+        {
+          "name": "properties",
+          "flags": 34,
+          "byte_offset": 20,
+          "type_id": 129
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 89,
+      "name": "hknpCollisionControl",
+      "parent_id": 99,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 90,
+      "name": "hkQuaternion",
+      "parent_id": 101,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 91,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 92,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 92
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 92,
+      "name": "hknpRefMassDistribution",
+      "parent_id": 11,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 48,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "massDistribution",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 175
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 93,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 94,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 94
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 94,
+      "name": "hknpRefDragProperties",
+      "parent_id": 11,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 192,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "dragProperties",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 176
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 95,
+      "name": "hknpBodyId",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "serialAndIndex",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 65
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 96,
+      "name": "hkRefPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 97,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 97
+        }
+      ],
+      "members": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 5
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 97,
+      "name": "hkLocalFrame",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 98,
+      "name": "hkInt8",
+      "parent_id": 102,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 99,
+      "name": "hkFlags",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 16388,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 2,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tBITS",
+          "value_kind": "type",
+          "type_id": 100
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 25
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 25
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 100,
+      "name": "hknpCollisionControl::Enum",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 101,
+      "name": "hkQuaternionf",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 1064,
+      "subtype_id": 49,
+      "version": 0,
+      "byte_size": 16,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "vec",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 48
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 102,
+      "name": "signed char",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 8708,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 103,
+      "name": "hknpThreadSafeObjectPool",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 16,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 3,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 51
+        }
+      ],
+      "members": [
+        {
+          "name": "objects",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 104
+        },
+        {
+          "name": "freeListHead",
+          "flags": 34,
+          "byte_offset": 4,
+          "type_id": 67
+        },
+        {
+          "name": "numAllocated",
+          "flags": 34,
+          "byte_offset": 8,
+          "type_id": 65
+        },
+        {
+          "name": "peakIndex",
+          "flags": 34,
+          "byte_offset": 12,
+          "type_id": 65
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 104,
+      "name": "hkArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 105,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 105
+        },
+        {
+          "name": "tAllocator",
+          "value_kind": "type",
+          "type_id": 4
+        }
+      ],
+      "members": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 5
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 105,
+      "name": "hknpThreadSafeObjectPoolElement",
+      "parent_id": 51,
+      "optbits": 4,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 5,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tVALUE_TYPE",
+          "value_kind": "type",
+          "type_id": 51
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 106,
+      "name": "hknpThreadSafeObjectPool",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 16,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 3,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 53
+        }
+      ],
+      "members": [
+        {
+          "name": "objects",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 107
+        },
+        {
+          "name": "freeListHead",
+          "flags": 34,
+          "byte_offset": 4,
+          "type_id": 67
+        },
+        {
+          "name": "numAllocated",
+          "flags": 34,
+          "byte_offset": 8,
+          "type_id": 65
+        },
+        {
+          "name": "peakIndex",
+          "flags": 34,
+          "byte_offset": 12,
+          "type_id": 65
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 107,
+      "name": "hkArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 108,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 108
+        },
+        {
+          "name": "tAllocator",
+          "value_kind": "type",
+          "type_id": 4
+        }
+      ],
+      "members": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 5
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 108,
+      "name": "hknpThreadSafeObjectPoolElement",
+      "parent_id": 53,
+      "optbits": 4,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 5,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tVALUE_TYPE",
+          "value_kind": "type",
+          "type_id": 53
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 109,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 8232,
+      "subtype_id": 110,
+      "version": 0,
+      "byte_size": 768,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 110
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 32
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 110,
+      "name": "hknpBodyQuality",
+      "parent_id": 11,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 4,
+      "byte_size": 24,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "priority",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "supportedFlags",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 111
+        },
+        {
+          "name": "requestedFlags",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 111
+        },
+        {
+          "name": "contactCachingRelativeMovementThreshold",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 37
+        },
+        {
+          "name": "motionRangeBreachPolicy",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 113
+        },
+        {
+          "name": "motionWeldBreachPolicy",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 113
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 111,
+      "name": "hkFlags",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 32772,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tBITS",
+          "value_kind": "type",
+          "type_id": 112
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 65
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 65
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 112,
+      "name": "hknpBodyQuality::FlagsEnum",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 113,
+      "name": "hknpMotionRangeBreachPolicy::Enum",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 33284,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 114,
+      "name": "hknpCompressedMeshShape",
+      "parent_id": 115,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 9,
+      "byte_size": 52,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "data",
+          "flags": 34,
+          "byte_offset": 28,
+          "type_id": 116
+        },
+        {
+          "name": "triangleIsInterior",
+          "flags": 34,
+          "byte_offset": 32,
+          "type_id": 117
+        },
+        {
+          "name": "numTriangles",
+          "flags": 34,
+          "byte_offset": 40,
+          "type_id": 7
+        },
+        {
+          "name": "numConvexShapes",
+          "flags": 34,
+          "byte_offset": 44,
+          "type_id": 7
+        },
+        {
+          "name": "externShapes",
+          "flags": 34,
+          "byte_offset": 48,
+          "type_id": 118
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 115,
+      "name": "hknpCompositeShape",
+      "parent_id": 88,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 3,
+      "byte_size": 28,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "shapeTagCodecInfo",
+          "flags": 32,
+          "byte_offset": 24,
+          "type_id": 65
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 116,
+      "name": "hkRelPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 11,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 11
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 117,
+      "name": "hkRelBitField",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 8,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "words",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 121
+        },
+        {
+          "name": "numBits",
+          "flags": 34,
+          "byte_offset": 4,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 118,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 119,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 119
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 119,
+      "name": "hknpShapeInstance",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 4,
+      "byte_size": 64,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 2,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "rotation",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 90
+        },
+        {
+          "name": "translation",
+          "flags": 34,
+          "byte_offset": 16,
+          "type_id": 139
+        },
+        {
+          "name": "leafIndex",
+          "flags": 34,
+          "byte_offset": 28,
+          "type_id": 128
+        },
+        {
+          "name": "flags",
+          "flags": 34,
+          "byte_offset": 30,
+          "type_id": 73
+        },
+        {
+          "name": "scale",
+          "flags": 34,
+          "byte_offset": 32,
+          "type_id": 139
+        },
+        {
+          "name": "shapeTag",
+          "flags": 34,
+          "byte_offset": 44,
+          "type_id": 128
+        },
+        {
+          "name": "destructionTag",
+          "flags": 34,
+          "byte_offset": 46,
+          "type_id": 128
+        },
+        {
+          "name": "shape",
+          "flags": 34,
+          "byte_offset": 48,
+          "type_id": 171
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 120,
+      "name": "hkInt64",
+      "parent_id": 130,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 121,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 65,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 65
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 122,
+      "name": "hkEnum",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 8196,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tENUM",
+          "value_kind": "type",
+          "type_id": 123
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 73
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 123,
+      "name": "hknpShapeType::Enum",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 124,
+      "name": "hkEnum",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 8196,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tENUM",
+          "value_kind": "type",
+          "type_id": 125
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 73
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 125,
+      "name": "hknpCollisionDispatchType::Enum",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 126,
+      "name": "hkFlags",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 16388,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 2,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tBITS",
+          "value_kind": "type",
+          "type_id": 127
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 128
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 128
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 127,
+      "name": "hknpShape::FlagsEnum",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 128,
+      "name": "hkUint16",
+      "parent_id": 25,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 129,
+      "name": "hknpShapeProperties",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "properties",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 131
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 130,
+      "name": "long long",
+      "parent_id": 0,
+      "optbits": 9,
+      "format": 66052,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 8,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 131,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 132,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 132
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 132,
+      "name": "hknpShapeProperties::Property",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 8,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "object",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 116
+        },
+        {
+          "name": "key",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 128
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 133,
+      "name": "hknpBoxShape",
+      "parent_id": 134,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 128,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "obb",
+          "flags": 34,
+          "byte_offset": 64,
+          "type_id": 135
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 134,
+      "name": "hknpConvexShape",
+      "parent_id": 88,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 6,
+      "byte_size": 52,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "hull",
+          "flags": 34,
+          "byte_offset": 24,
+          "type_id": 136
+        },
+        {
+          "name": "maxAllowedPenetration",
+          "flags": 34,
+          "byte_offset": 48,
+          "type_id": 75
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 135,
+      "name": "hkTransformf",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 4136,
+      "subtype_id": 49,
+      "version": 0,
+      "byte_size": 64,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "rotation",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 137
+        },
+        {
+          "name": "translation",
+          "flags": 34,
+          "byte_offset": 48,
+          "type_id": 48
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 136,
+      "name": "hknpConvexHull",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 24,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "vertices",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 138
+        },
+        {
+          "name": "planes",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 140
+        },
+        {
+          "name": "faces",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 141
+        },
+        {
+          "name": "indices",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 143
+        },
+        {
+          "name": "faceLinks",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 144
+        },
+        {
+          "name": "vertexEdges",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 144
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 137,
+      "name": "hkRotationf",
+      "parent_id": 146,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 138,
+      "name": "hkRelArrayView",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 139,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 139
+        },
+        {
+          "name": "tOFFSET_TYPE",
+          "value_kind": "type",
+          "type_id": 7
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 139,
+      "name": "hkFloat3",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 12,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "x",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 49
+        },
+        {
+          "name": "y",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 49
+        },
+        {
+          "name": "z",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 49
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 140,
+      "name": "hkRelArrayView",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 36,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 36
+        },
+        {
+          "name": "tOFFSET_TYPE",
+          "value_kind": "type",
+          "type_id": 7
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 141,
+      "name": "hkRelArrayView",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 142,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 142
+        },
+        {
+          "name": "tOFFSET_TYPE",
+          "value_kind": "type",
+          "type_id": 7
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 142,
+      "name": "hknpConvexHull::Face",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "firstIndex",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 128
+        },
+        {
+          "name": "numIndices",
+          "flags": 32,
+          "byte_offset": 2,
+          "type_id": 73
+        },
+        {
+          "name": "minHalfAngle",
+          "flags": 32,
+          "byte_offset": 3,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 143,
+      "name": "hkRelArrayView",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 73,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 73
+        },
+        {
+          "name": "tOFFSET_TYPE",
+          "value_kind": "type",
+          "type_id": 7
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 144,
+      "name": "hkRelArrayView",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 145,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 145
+        },
+        {
+          "name": "tOFFSET_TYPE",
+          "value_kind": "type",
+          "type_id": 7
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 145,
+      "name": "hknpConvexHull::Edge",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 1,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "faceIndex",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 128
+        },
+        {
+          "name": "edgeIndex",
+          "flags": 32,
+          "byte_offset": 2,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 146,
+      "name": "hkRotationImpl",
+      "parent_id": 147,
+      "optbits": 11,
+      "format": 3112,
+      "subtype_id": 49,
+      "version": 0,
+      "byte_size": 48,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tFT",
+          "value_kind": "type",
+          "type_id": 49
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 147,
+      "name": "hkMatrix3Impl",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 3112,
+      "subtype_id": 49,
+      "version": 0,
+      "byte_size": 48,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tFT",
+          "value_kind": "type",
+          "type_id": 49
+        }
+      ],
+      "members": [
+        {
+          "name": "col0",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 48
+        },
+        {
+          "name": "col1",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 48
+        },
+        {
+          "name": "col2",
+          "flags": 32,
+          "byte_offset": 32,
+          "type_id": 48
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 148,
+      "name": "hknpCompoundShape",
+      "parent_id": 115,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 8,
+      "byte_size": 128,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 1,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "instances",
+          "flags": 34,
+          "byte_offset": 28,
+          "type_id": 149
+        },
+        {
+          "name": "instanceVelocities",
+          "flags": 34,
+          "byte_offset": 40,
+          "type_id": 150
+        },
+        {
+          "name": "aabb",
+          "flags": 34,
+          "byte_offset": 48,
+          "type_id": 38
+        },
+        {
+          "name": "boundingRadius",
+          "flags": 34,
+          "byte_offset": 80,
+          "type_id": 37
+        },
+        {
+          "name": "isMutable",
+          "flags": 34,
+          "byte_offset": 84,
+          "type_id": 28
+        },
+        {
+          "name": "estimatedNumShapeKeys",
+          "flags": 34,
+          "byte_offset": 88,
+          "type_id": 7
+        },
+        {
+          "name": "boundingVolumeData",
+          "flags": 34,
+          "byte_offset": 92,
+          "type_id": 152
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 149,
+      "name": "hkFreeListRelArray",
+      "parent_id": 153,
+      "optbits": 57,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 12,
+      "alignment": 4,
+      "flags": 16,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tVALUE_TYPE",
+          "value_kind": "type",
+          "type_id": 119
+        },
+        {
+          "name": "vGROWTH",
+          "value_kind": "int",
+          "value": 8
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 150,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 151,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 151
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 151,
+      "name": "hknpCompoundShape::VelocityInfo",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 152,
+      "name": "hknpCompoundShapeData",
+      "parent_id": 11,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 3,
+      "byte_size": 32,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "aabbTree",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 155
+        },
+        {
+          "name": "simdTree",
+          "flags": 32,
+          "byte_offset": 20,
+          "type_id": 156
+        },
+        {
+          "name": "type",
+          "flags": 32,
+          "byte_offset": 28,
+          "type_id": 157
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 153,
+      "name": "hkFreeListArray",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 3,
+      "byte_size": 12,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tVALUE_TYPE",
+          "value_kind": "type",
+          "type_id": 119
+        },
+        {
+          "name": "vGROWTH",
+          "value_kind": "int",
+          "value": 8
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 154
+        }
+      ],
+      "members": [
+        {
+          "name": "elements",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 154
+        },
+        {
+          "name": "firstFree",
+          "flags": 34,
+          "byte_offset": 4,
+          "type_id": 27
+        },
+        {
+          "name": "numAllocated",
+          "flags": 34,
+          "byte_offset": 8,
+          "type_id": 65
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 154,
+      "name": "hkFreeListRelArrayStorage",
+      "parent_id": 162,
+      "optbits": 11,
+      "format": 8,
+      "subtype_id": 163,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tVALUE_TYPE",
+          "value_kind": "type",
+          "type_id": 119
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 155,
+      "name": "hknpCompoundShapeCdDynamicTree",
+      "parent_id": 159,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 20,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 156,
+      "name": "hkcdSimdTree",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 3,
+      "byte_size": 8,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "nodes",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 160
+        },
+        {
+          "name": "isCompact",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 59
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 157,
+      "name": "hkEnum",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 8196,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tENUM",
+          "value_kind": "type",
+          "type_id": 158
+        },
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 73
+        }
+      ],
+      "members": [
+        {
+          "name": "storage",
+          "flags": 36,
+          "byte_offset": 0,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 158,
+      "name": "hknpCompoundShapeBoundingVolumeType::Enum",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 159,
+      "name": "hkcdDynamicTree::DefaultTree32",
+      "parent_id": 164,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 160,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 161,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 161
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 161,
+      "name": "hkcdSimdTree::Node",
+      "parent_id": 172,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 2,
+      "byte_size": 128,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 1,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "data",
+          "flags": 32,
+          "byte_offset": 96,
+          "type_id": 173
+        },
+        {
+          "name": "isLeaf",
+          "flags": 32,
+          "byte_offset": 112,
+          "type_id": 59
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 162,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 163,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 163
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 163,
+      "name": "hkFreeListArrayElement",
+      "parent_id": 119,
+      "optbits": 4,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 6,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tVALUE_TYPE",
+          "value_kind": "type",
+          "type_id": 119
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 164,
+      "name": "hkcdDynamicTree::Tree",
+      "parent_id": 165,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 20,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tSTORAGE",
+          "value_kind": "type",
+          "type_id": 165
+        }
+      ],
+      "members": [
+        {
+          "name": "numLeaves",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 65
+        },
+        {
+          "name": "path",
+          "flags": 32,
+          "byte_offset": 12,
+          "type_id": 65
+        },
+        {
+          "name": "root",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 25
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 165,
+      "name": "hkcdDynamicTree::DynamicStorage16",
+      "parent_id": 166,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 166,
+      "name": "hkcdDynamicTree::DefaultDynamicStorage",
+      "parent_id": 168,
+      "optbits": 57,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 8,
+      "alignment": 4,
+      "flags": 16,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tCODEC",
+          "value_kind": "type",
+          "type_id": 167
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 167,
+      "name": "hkcdDynamicTree::Codec32",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 168,
+      "name": "hkcdDynamicTree::DynamicStorage",
+      "parent_id": 169,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 8,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "vGROWTH",
+          "value_kind": "int",
+          "value": 0
+        },
+        {
+          "name": "tMETRIC",
+          "value_kind": "type",
+          "type_id": 169
+        },
+        {
+          "name": "tCODEC",
+          "value_kind": "type",
+          "type_id": 167
+        }
+      ],
+      "members": [
+        {
+          "name": "nodes",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 170
+        },
+        {
+          "name": "firstFree",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 25
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 169,
+      "name": "hkcdDynamicTree::AnisotropicMetric",
+      "parent_id": 0,
+      "optbits": 57,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 16,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 170,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 167,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 167
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 171,
+      "name": "hkRelPtr",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 6,
+      "subtype_id": 88,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 88
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 172,
+      "name": "hkcdFourAabb",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 96,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "lx",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 36
+        },
+        {
+          "name": "hx",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 36
+        },
+        {
+          "name": "ly",
+          "flags": 32,
+          "byte_offset": 32,
+          "type_id": 36
+        },
+        {
+          "name": "hy",
+          "flags": 32,
+          "byte_offset": 48,
+          "type_id": 36
+        },
+        {
+          "name": "lz",
+          "flags": 32,
+          "byte_offset": 64,
+          "type_id": 36
+        },
+        {
+          "name": "hz",
+          "flags": 32,
+          "byte_offset": 80,
+          "type_id": 36
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 173,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 1064,
+      "subtype_id": 65,
+      "version": 0,
+      "byte_size": 16,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 65
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 4
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 174,
+      "name": "hknpCylinderShape",
+      "parent_id": 134,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 96,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "a",
+          "flags": 34,
+          "byte_offset": 64,
+          "type_id": 36
+        },
+        {
+          "name": "b",
+          "flags": 34,
+          "byte_offset": 80,
+          "type_id": 36
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 175,
+      "name": "hknpMassDistribution",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 48,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "centerOfMassAndVolume",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 36
+        },
+        {
+          "name": "majorAxisSpace",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 90
+        },
+        {
+          "name": "inertiaTensor",
+          "flags": 32,
+          "byte_offset": 32,
+          "type_id": 36
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 176,
+      "name": "hknpDragProperties",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 192,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "centerAndOffset",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 177
+        },
+        {
+          "name": "angularEffectsAndArea",
+          "flags": 32,
+          "byte_offset": 48,
+          "type_id": 178
+        },
+        {
+          "name": "armUVs",
+          "flags": 32,
+          "byte_offset": 144,
+          "type_id": 179
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 177,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 808,
+      "subtype_id": 36,
+      "version": 0,
+      "byte_size": 48,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 36
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 3
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 178,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 1576,
+      "subtype_id": 36,
+      "version": 0,
+      "byte_size": 96,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 36
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 6
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 179,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 3112,
+      "subtype_id": 37,
+      "version": 0,
+      "byte_size": 48,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 37
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 12
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 180,
+      "name": "hknpCompressedMeshShapeData",
+      "parent_id": 11,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 2,
+      "byte_size": 128,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "meshTree",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 181
+        },
+        {
+          "name": "simdTree",
+          "flags": 32,
+          "byte_offset": 96,
+          "type_id": 156
+        },
+        {
+          "name": "connectivity",
+          "flags": 32,
+          "byte_offset": 104,
+          "type_id": 182
+        },
+        {
+          "name": "hasSimdTree",
+          "flags": 32,
+          "byte_offset": 116,
+          "type_id": 59
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 181,
+      "name": "hknpCompressedMeshShapeTree",
+      "parent_id": 183,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 96,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 182,
+      "name": "hkcdStaticMeshTree::Connectivity",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 12,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "headers",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 184
+        },
+        {
+          "name": "localLinks",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 186
+        },
+        {
+          "name": "globalLinks",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 187
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 183,
+      "name": "hkcdDefaultStaticMeshTree",
+      "parent_id": 189,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 96,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "packedVertices",
+          "flags": 32,
+          "byte_offset": 76,
+          "type_id": 190
+        },
+        {
+          "name": "sharedVertices",
+          "flags": 32,
+          "byte_offset": 80,
+          "type_id": 191
+        },
+        {
+          "name": "primitiveDataRuns",
+          "flags": 32,
+          "byte_offset": 84,
+          "type_id": 192
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 184,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 185,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 185
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 185,
+      "name": "hkcdStaticMeshTree::Connectivity::SectionHeader",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 186,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 73,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 73
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 187,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 188,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 188
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 188,
+      "name": "hkHandle",
+      "parent_id": 0,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "value_kind": "type",
+          "type_id": 65
+        },
+        {
+          "name": "vINVALID_VALUE",
+          "value_kind": "int",
+          "value": 4294967295
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 189,
+      "name": "hkcdStaticMeshTree::Base",
+      "parent_id": 194,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 80,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "numPrimitiveKeys",
+          "flags": 32,
+          "byte_offset": 48,
+          "type_id": 7
+        },
+        {
+          "name": "bitsPerKey",
+          "flags": 32,
+          "byte_offset": 52,
+          "type_id": 7
+        },
+        {
+          "name": "maxKeyValue",
+          "flags": 32,
+          "byte_offset": 56,
+          "type_id": 65
+        },
+        {
+          "name": "primitiveStoresIsFlatConvex",
+          "flags": 32,
+          "byte_offset": 60,
+          "type_id": 73
+        },
+        {
+          "name": "sections",
+          "flags": 32,
+          "byte_offset": 64,
+          "type_id": 195
+        },
+        {
+          "name": "primitives",
+          "flags": 32,
+          "byte_offset": 68,
+          "type_id": 197
+        },
+        {
+          "name": "sharedVerticesIndex",
+          "flags": 32,
+          "byte_offset": 72,
+          "type_id": 199
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 190,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 67,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 67
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 191,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 66,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 66
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 192,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 193,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 193
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 193,
+      "name": "hkcdDefaultStaticMeshTree::PrimitiveDataRun",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "value",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 128
+        },
+        {
+          "name": "index",
+          "flags": 32,
+          "byte_offset": 2,
+          "type_id": 73
+        },
+        {
+          "name": "count",
+          "flags": 32,
+          "byte_offset": 3,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 194,
+      "name": "hkcdStaticTree::Aabb5BytesTree",
+      "parent_id": 200,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 195,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 196,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 196
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 196,
+      "name": "hkcdStaticMeshTree::Section",
+      "parent_id": 207,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 96,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "codecParms",
+          "flags": 32,
+          "byte_offset": 48,
+          "type_id": 208
+        },
+        {
+          "name": "firstPackedVertexIndex",
+          "flags": 32,
+          "byte_offset": 72,
+          "type_id": 65
+        },
+        {
+          "name": "firstSharedVertexIndex",
+          "flags": 32,
+          "byte_offset": 76,
+          "type_id": 65
+        },
+        {
+          "name": "firstPrimitiveIndex",
+          "flags": 32,
+          "byte_offset": 80,
+          "type_id": 65
+        },
+        {
+          "name": "firstDataRunIndex",
+          "flags": 32,
+          "byte_offset": 84,
+          "type_id": 65
+        },
+        {
+          "name": "numPackedVertices",
+          "flags": 32,
+          "byte_offset": 88,
+          "type_id": 73
+        },
+        {
+          "name": "numPrimitives",
+          "flags": 32,
+          "byte_offset": 89,
+          "type_id": 73
+        },
+        {
+          "name": "numDataRuns",
+          "flags": 32,
+          "byte_offset": 90,
+          "type_id": 73
+        },
+        {
+          "name": "page",
+          "flags": 32,
+          "byte_offset": 91,
+          "type_id": 73
+        },
+        {
+          "name": "leafIndex",
+          "flags": 32,
+          "byte_offset": 92,
+          "type_id": 128
+        },
+        {
+          "name": "layerData",
+          "flags": 32,
+          "byte_offset": 94,
+          "type_id": 73
+        },
+        {
+          "name": "flags",
+          "flags": 32,
+          "byte_offset": 95,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 197,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 198,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 198
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 198,
+      "name": "hkcdStaticMeshTree::Primitive",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "indices",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 212
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 199,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 128,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 128
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 200,
+      "name": "hkcdStaticTree::AabbTree",
+      "parent_id": 202,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 48,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tNODE",
+          "value_kind": "type",
+          "type_id": 201
+        }
+      ],
+      "members": [
+        {
+          "name": "nodes",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 203
+        },
+        {
+          "name": "domain",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 38
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 201,
+      "name": "hkcdCompressedAabbCodecs::Aabb5BytesCodec",
+      "parent_id": 204,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 5,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "hiData",
+          "flags": 32,
+          "byte_offset": 3,
+          "type_id": 73
+        },
+        {
+          "name": "loData",
+          "flags": 32,
+          "byte_offset": 4,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 202,
+      "name": "hkcdStaticTree::AabbTreeBase",
+      "parent_id": 0,
+      "optbits": 57,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 16,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 203,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 201,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 201
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 204,
+      "name": "hkcdCompressedAabbCodecs::CompressedAabbCodec",
+      "parent_id": 205,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 3,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "xyz",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 206
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 205,
+      "name": "hkcdCompressedAabbCodecs::AabbCodecBase",
+      "parent_id": 0,
+      "optbits": 57,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 1,
+      "alignment": 1,
+      "flags": 16,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 206,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 808,
+      "subtype_id": 73,
+      "version": 0,
+      "byte_size": 3,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 73
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 3
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 207,
+      "name": "hkcdStaticTree::Aabb4BytesTree",
+      "parent_id": 209,
+      "optbits": 0,
+      "format": 0,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 0,
+      "alignment": 0,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 208,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 1576,
+      "subtype_id": 37,
+      "version": 0,
+      "byte_size": 24,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 37
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 6
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 209,
+      "name": "hkcdStaticTree::AabbTree",
+      "parent_id": 202,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 48,
+      "alignment": 16,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tNODE",
+          "value_kind": "type",
+          "type_id": 210
+        }
+      ],
+      "members": [
+        {
+          "name": "nodes",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 211
+        },
+        {
+          "name": "domain",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 38
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 210,
+      "name": "hkcdCompressedAabbCodecs::Aabb4BytesCodec",
+      "parent_id": 204,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "data",
+          "flags": 32,
+          "byte_offset": 3,
+          "type_id": 73
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 211,
+      "name": "hkRelArray",
+      "parent_id": 0,
+      "optbits": 43,
+      "format": 8,
+      "subtype_id": 210,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 210
+        }
+      ],
+      "members": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 120
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "byte_offset": 0,
+          "type_id": 7
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 212,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 1064,
+      "subtype_id": 73,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 1,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 73
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 4
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 213,
+      "name": "hkStringObject",
+      "parent_id": 11,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 4,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "string",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 8
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 214,
+      "name": "hknpShapeMassProperties",
+      "parent_id": 11,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 32,
+      "alignment": 8,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "compressedMassProperties",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 215
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 215,
+      "name": "hkCompressedMassProperties",
+      "parent_id": 0,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 32,
+      "alignment": 12296,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "centerOfMass",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 216
+        },
+        {
+          "name": "inertia",
+          "flags": 32,
+          "byte_offset": 8,
+          "type_id": 216
+        },
+        {
+          "name": "majorAxisSpace",
+          "flags": 32,
+          "byte_offset": 16,
+          "type_id": 217
+        },
+        {
+          "name": "mass",
+          "flags": 32,
+          "byte_offset": 24,
+          "type_id": 37
+        },
+        {
+          "name": "volume",
+          "flags": 32,
+          "byte_offset": 28,
+          "type_id": 37
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 216,
+      "name": "hkPackedVector3",
+      "parent_id": 0,
+      "optbits": 41,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 0,
+      "byte_size": 8,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [
+        {
+          "name": "values",
+          "flags": 32,
+          "byte_offset": 0,
+          "type_id": 218
+        }
+      ],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 217,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 1064,
+      "subtype_id": 83,
+      "version": 0,
+      "byte_size": 8,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 83
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 4
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 218,
+      "name": "T[N]",
+      "parent_id": 0,
+      "optbits": 11,
+      "format": 1064,
+      "subtype_id": 82,
+      "version": 0,
+      "byte_size": 8,
+      "alignment": 2,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [
+        {
+          "name": "tT",
+          "value_kind": "type",
+          "type_id": 82
+        },
+        {
+          "name": "vN",
+          "value_kind": "int",
+          "value": 4
+        }
+      ],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "DESERT_WORKING_CONTROL"
+      ]
+    },
+    {
+      "id": 219,
+      "name": "hknpSphereShape",
+      "parent_id": 134,
+      "optbits": 45,
+      "format": 7,
+      "subtype_id": 0,
+      "version": 1,
+      "byte_size": 52,
+      "alignment": 4,
+      "flags": 1,
+      "num_properties": 0,
+      "attribute_id": 0,
+      "templates": [],
+      "members": [],
+      "interfaces": [],
+      "provenance": [
+        "NW_EUROPE01_NATIVE",
+        "EDF_DLL_NAME_CONFIRMATION"
+      ]
+    }
+  ]
+}

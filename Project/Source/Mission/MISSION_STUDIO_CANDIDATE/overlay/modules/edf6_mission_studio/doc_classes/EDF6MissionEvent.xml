@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionEvent" inherits="Node" version="4.7">
+    <brief_description>Mission event</brief_description>
+    <description>Contains Actions and Event Registrations. An Event runs only when invoked through native event logic, not merely because it appears in the editor. Imported Lossless and Expert Source have separate ownership rules.</description>
+    <tutorials></tutorials>
+</class>

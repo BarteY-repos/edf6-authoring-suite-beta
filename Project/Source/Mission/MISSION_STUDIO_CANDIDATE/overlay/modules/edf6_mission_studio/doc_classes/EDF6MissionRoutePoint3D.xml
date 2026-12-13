@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionRoutePoint3D" inherits="Node3D" version="4.7">
+    <brief_description>Mission route waypoint</brief_description>
+    <description>Waypoint geometry, width and topology; waypoint-local identities are not globally unique mission IDs.</description>
+    <tutorials></tutorials>
+</class>

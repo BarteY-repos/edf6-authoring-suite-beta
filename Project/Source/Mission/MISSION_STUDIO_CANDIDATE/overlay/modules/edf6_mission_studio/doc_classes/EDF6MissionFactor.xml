@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionFactor" inherits="Node" version="4.7">
+    <brief_description>Native event condition</brief_description>
+    <description>Condition checked at an Event Registration or in its native factor context. Verify object and area references with Preflight.</description>
+    <tutorials></tutorials>
+</class>

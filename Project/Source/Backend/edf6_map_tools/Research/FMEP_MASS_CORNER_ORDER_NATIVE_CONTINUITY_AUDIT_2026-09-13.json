@@ -1,0 +1,46 @@
+{
+  "schema": "EDF6_FMEP_MASS_CORNER_ORDER_NATIVE_CONTINUITY_AUDIT_V1",
+  "date": "2026-09-13",
+  "status": "CLOSED_OFFLINE_NATIVE_DERIVED",
+  "corner_order": [
+    "x0z0",
+    "x1z0",
+    "x0z1",
+    "x1z1"
+  ],
+  "edge_mapping": {
+    "x_neighbor": {
+      "1->0": 0.9947369859512611,
+      "3->2": 0.9946889724897638,
+      "adjacencies": 1353787
+    },
+    "z_neighbor": {
+      "2->0": 0.9942213487213968,
+      "3->1": 0.9941910553187088,
+      "adjacencies": 1353430
+    }
+  },
+  "corpus": {
+    "IG_CAVE503.FMB": {
+      "sha256": "ba1fe0ee6bdae7692eec3aae18780565b10304e4fb43718124b57ac69dc719f3",
+      "leaves": 102,
+      "mass_cells": 813064,
+      "x_adjacencies": 804008,
+      "z_adjacencies": 804628
+    },
+    "IG_HEIGEN507_ENKEIRIGHT_EDF6.FMB": {
+      "sha256": "0027ed493827ccfcdc0906f5efb5714c00b68567400fe505f741df756074dd31",
+      "leaves": 118,
+      "mass_cells": 557434,
+      "x_adjacencies": 549779,
+      "z_adjacencies": 548802
+    },
+    "IG_DESERT508_ENKEIRIGHT_EDF6.FMB": {
+      "sha256": "0eede9e0acf997472d8888f847dd0b3f32b61d15c68b83be1f0e04ae1e74e821",
+      "leaves": 114,
+      "mass_cells": 114,
+      "note": "1x1 per leaf; no adjacency holdout"
+    }
+  },
+  "policy": "Do not runtime-test corner order separately; reopen only on contradictory shader/runtime evidence."
+}

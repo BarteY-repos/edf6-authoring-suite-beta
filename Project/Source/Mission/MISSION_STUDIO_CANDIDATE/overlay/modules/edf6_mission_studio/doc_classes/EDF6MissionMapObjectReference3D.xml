@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionMapObjectReference3D" inherits="Node3D" version="4.7">
+    <brief_description>Reference to a map-owned object</brief_description>
+    <description>Targets a map prop using mission-owned reference metadata. Map Studio owns the map geometry and native placement.</description>
+    <tutorials></tutorials>
+</class>

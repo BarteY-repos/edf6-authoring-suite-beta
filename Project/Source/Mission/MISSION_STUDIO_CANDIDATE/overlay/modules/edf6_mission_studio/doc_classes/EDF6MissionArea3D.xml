@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionArea3D" inherits="Node3D" version="4.7">
+    <brief_description>Mission trigger or spawn area</brief_description>
+    <description>Area geometry plus logical area and native RMPA naming. Area trigger factors reference the logical ID; native area calls require the RMPA name.</description>
+    <tutorials></tutorials>
+</class>

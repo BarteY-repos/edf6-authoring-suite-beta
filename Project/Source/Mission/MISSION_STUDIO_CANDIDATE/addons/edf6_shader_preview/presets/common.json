@@ -1,0 +1,1 @@
+{"shader_name":"snd_BRDF_Map_Common","textures":{},"params":{"u_diffuse":[0.8,0.84,0.93,1.0],"u_roughness":0.75,"u_metallic":0.08}}

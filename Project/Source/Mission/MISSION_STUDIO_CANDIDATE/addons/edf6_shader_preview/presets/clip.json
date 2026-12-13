@@ -1,0 +1,1 @@
+{"shader_name":"snd_BRDF_Map_Common_Clip","textures":{},"params":{"u_diffuse":[0.26,0.75,0.35,1.0],"u_alpha_clip":0.5,"u_roughness":0.85}}

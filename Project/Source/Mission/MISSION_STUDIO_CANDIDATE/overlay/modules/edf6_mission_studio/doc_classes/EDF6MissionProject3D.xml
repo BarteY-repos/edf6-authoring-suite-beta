@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionProject3D" inherits="Node3D" version="4.7">
+    <brief_description>EDF6 mission project root</brief_description>
+    <description>Owns mission authoring mode, metadata, logical bundle identity, source bindings and Start Event. Physical MissionPack slots and multiplayer enforcement belong to Mod Platform.</description>
+    <tutorials></tutorials>
+    <members>
+        <member name="display_title" type="String" setter="set_display_title" getter="get_display_title">
+            Mission name shown in the game mission list (English, and every language without its own title).
+        </member>
+        <member name="display_description" type="String" setter="set_display_description" getter="get_display_description">
+            Mission description shown in the game mission list (English, and every language without its own description).
+        </member>
+        <member name="title_ja" type="String" setter="set_title_ja" getter="get_title_ja">
+            Japanese mission name. Bundles save it in mission.json under &quot;localized&quot;. A Mod Platform build that does not read that key shows Display Title and Display Description in every game language; leave it empty to use them too.
+        </member>
+        <member name="description_ja" type="String" setter="set_description_ja" getter="get_description_ja">
+            Japanese mission description. Bundles save it in mission.json under &quot;localized&quot;. A Mod Platform build that does not read that key shows Display Title and Display Description in every game language; leave it empty to use them too.
+        </member>
+        <member name="title_kr" type="String" setter="set_title_kr" getter="get_title_kr">
+            Korean mission name. Bundles save it in mission.json under &quot;localized&quot;. A Mod Platform build that does not read that key shows Display Title and Display Description in every game language; leave it empty to use them too.
+        </member>
+        <member name="description_kr" type="String" setter="set_description_kr" getter="get_description_kr">
+            Korean mission description. Bundles save it in mission.json under &quot;localized&quot;. A Mod Platform build that does not read that key shows Display Title and Display Description in every game language; leave it empty to use them too.
+        </member>
+        <member name="title_cn" type="String" setter="set_title_cn" getter="get_title_cn">
+            Traditional Chinese mission name. Bundles save it in mission.json under &quot;localized&quot;. A Mod Platform build that does not read that key shows Display Title and Display Description in every game language; leave it empty to use them too.
+        </member>
+        <member name="description_cn" type="String" setter="set_description_cn" getter="get_description_cn">
+            Traditional Chinese mission description. Bundles save it in mission.json under &quot;localized&quot;. A Mod Platform build that does not read that key shows Display Title and Display Description in every game language; leave it empty to use them too.
+        </member>
+        <member name="title_sc" type="String" setter="set_title_sc" getter="get_title_sc">
+            Simplified Chinese mission name. Bundles save it in mission.json under &quot;localized&quot;. A Mod Platform build that does not read that key shows Display Title and Display Description in every game language; leave it empty to use them too.
+        </member>
+        <member name="description_sc" type="String" setter="set_description_sc" getter="get_description_sc">
+            Simplified Chinese mission description. Bundles save it in mission.json under &quot;localized&quot;. A Mod Platform build that does not read that key shows Display Title and Display Description in every game language; leave it empty to use them too.
+        </member>
+        <member name="thumbnail_source_path" type="String" setter="set_thumbnail_source_path" getter="get_thumbnail_source_path">
+            DDS image for the mission list preview: 440x220 pixels, DXT1 (BC1), like the images of the game. Bundles copy it to THUMBNAIL.DDS next to mission.json and record it under &quot;thumbnail&quot;; any other file stops Validate and Publish. A Mod Platform build that does not read that key shows the base-game list image.
+        </member>
+    </members>
+</class>

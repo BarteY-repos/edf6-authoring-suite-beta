@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionPlayerStart3D" inherits="Node3D" version="4.7">
+    <brief_description>Mission player start</brief_description>
+    <description>Defines a player start and RMPA position; preserving native orientation and position is part of lossless import/export.</description>
+    <tutorials></tutorials>
+</class>

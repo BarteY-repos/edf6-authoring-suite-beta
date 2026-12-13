@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionEntity3D" inherits="Node3D" version="4.7">
+    <brief_description>Mission gameplay entity or native object handle</brief_description>
+    <description>Owns logical entity identity, source resource, spawn parameters, native RMPA placement and optional incoming Anchor generator profile. Generator Active Slots are renewable native slots, not total lifetime spawn count. Spawn/activation timing is controlled by linked Events.</description>
+    <tutorials></tutorials>
+</class>

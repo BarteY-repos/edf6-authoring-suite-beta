@@ -1,0 +1,14 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+Import("env")
+Import("env_modules")
+
+env_edf6 = env_modules.Clone()
+env_edf6.add_source_files(env.modules_sources, "*.cpp")
+env_edf6.add_source_files(env.modules_sources, "core/*.cpp")
+env_edf6.add_source_files(env.modules_sources, "field/*.cpp")
+env_edf6.add_source_files(env.modules_sources, "mission/*.cpp")
+env_edf6.add_source_files(env.modules_sources, "map/*.cpp")
+if env.editor_build:
+    env_edf6.add_source_files(env.modules_sources, "editor/*.cpp")

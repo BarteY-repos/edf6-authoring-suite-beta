@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionAction" inherits="Node" version="4.7">
+    <brief_description>Native mission operation</brief_description>
+    <description>Typed action lowered to supported EDF6 script semantics. Generator, route, camera and map-object actions are edited here; Quick Configure only constructs or selects this same Action, without duplicating a runtime logic engine.</description>
+    <tutorials></tutorials>
+</class>

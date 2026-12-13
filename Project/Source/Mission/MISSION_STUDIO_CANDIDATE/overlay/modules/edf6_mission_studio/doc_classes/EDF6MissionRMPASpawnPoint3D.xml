@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionRMPASpawnPoint3D" inherits="Node3D" version="4.7">
+    <brief_description>Additional RMPA spawn point</brief_description>
+    <description>Native spatial spawn data not necessarily represented by a full gameplay Entity.</description>
+    <tutorials></tutorials>
+</class>

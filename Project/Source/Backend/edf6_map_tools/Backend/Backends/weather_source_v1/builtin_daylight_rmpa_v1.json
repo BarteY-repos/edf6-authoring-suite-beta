@@ -1,0 +1,53 @@
+{
+  "route": {
+    "sub Enum Groups": []
+  },
+  "shape": {
+    "sub Enum Groups": [
+      {
+        "sub Enum Group Name": "local_cubemap",
+        "base Data": [
+          {
+            "shape type name": "Rectangle",
+            "name": "BuiltInDaylight_Global",
+            "shape center position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Rectangle size_XYZ": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Rectangle angle": 0.0,
+            "Sphere OR Cylinder diameter": 0.0,
+            "Cylinder height": 0.0
+          }
+        ]
+      }
+    ]
+  },
+  "SpawnPoint": {
+    "sub Enum Groups": [
+      {
+        "sub Enum Group Name": "local_cubemap",
+        "base Data": [
+          {
+            "name": "BuiltInDaylight_Global",
+            "positions_1": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "positions_2": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

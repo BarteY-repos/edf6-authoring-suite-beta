@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionRoute3D" inherits="Node3D" version="4.7">
+    <brief_description>Mission AI route</brief_description>
+    <description>Route with editable RoutePoint children; authored topology is preserved in MISSION.RMPA. AI reroute Events are separate from the initial route reference.</description>
+    <tutorials></tutorials>
+</class>

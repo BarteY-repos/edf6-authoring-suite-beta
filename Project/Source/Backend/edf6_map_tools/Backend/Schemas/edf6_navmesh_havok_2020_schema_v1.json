@@ -1,0 +1,2148 @@
+{
+  "schema_name": "EDF6_NAVMESH_HAVOK_2020_SCHEMA",
+  "schema_version": 1,
+  "types": [
+    {
+      "key": "T001",
+      "name": "hkRootLevelContainer",
+      "parent": null,
+      "optbits": 41,
+      "format": 7,
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "namedVariants",
+          "flags": 32,
+          "offset": 0,
+          "type": "T002"
+        }
+      ]
+    },
+    {
+      "key": "T002",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T003",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T003"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T003",
+      "name": "hkRootLevelContainer::NamedVariant",
+      "parent": null,
+      "optbits": 45,
+      "format": 7,
+      "version": 1,
+      "size": 12,
+      "align": 4,
+      "fields": [
+        {
+          "name": "name",
+          "flags": 36,
+          "offset": 0,
+          "type": "T008"
+        },
+        {
+          "name": "className",
+          "flags": 36,
+          "offset": 4,
+          "type": "T008"
+        },
+        {
+          "name": "variant",
+          "flags": 36,
+          "offset": 8,
+          "type": "T009"
+        }
+      ]
+    },
+    {
+      "key": "T004",
+      "name": "hkContainerHeapAllocator",
+      "parent": null,
+      "optbits": 0
+    },
+    {
+      "key": "T005",
+      "name": "T*",
+      "parent": null,
+      "optbits": 27,
+      "format": 6,
+      "subtype": "T006",
+      "size": 4,
+      "align": 4,
+      "flags": 64,
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T006"
+        }
+      ]
+    },
+    {
+      "key": "T006",
+      "name": "void",
+      "parent": null,
+      "optbits": 0
+    },
+    {
+      "key": "T007",
+      "name": "int",
+      "parent": null,
+      "optbits": 9,
+      "format": 33284,
+      "size": 4,
+      "align": 4
+    },
+    {
+      "key": "T008",
+      "name": "hkStringPtr",
+      "parent": null,
+      "optbits": 41,
+      "format": 131,
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "stringAndFlag",
+          "flags": 36,
+          "offset": 0,
+          "type": "T010"
+        }
+      ]
+    },
+    {
+      "key": "T009",
+      "name": "hkRefVariant",
+      "parent": null,
+      "optbits": 43,
+      "format": 6,
+      "subtype": "T011",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "offset": 0,
+          "type": "T005"
+        }
+      ]
+    },
+    {
+      "key": "T010",
+      "name": "char*",
+      "parent": null,
+      "optbits": 9,
+      "format": 3,
+      "size": 4,
+      "align": 4
+    },
+    {
+      "key": "T011",
+      "name": "hkReferencedObject",
+      "parent": "T032",
+      "optbits": 45,
+      "format": 7,
+      "version": 4,
+      "size": 1,
+      "align": 1,
+      "fields": [],
+      "num_properties": 2
+    },
+    {
+      "key": "T012",
+      "name": "char",
+      "parent": null,
+      "optbits": 9,
+      "format": 8196,
+      "size": 1,
+      "align": 1
+    },
+    {
+      "key": "T013",
+      "name": "hkaiNavMesh",
+      "parent": "T011",
+      "optbits": 45,
+      "format": 7,
+      "version": 17,
+      "size": 112,
+      "align": 16,
+      "fields": [
+        {
+          "name": "faces",
+          "flags": 32,
+          "offset": 0,
+          "type": "T014"
+        },
+        {
+          "name": "edges",
+          "flags": 32,
+          "offset": 4,
+          "type": "T016"
+        },
+        {
+          "name": "vertices",
+          "flags": 32,
+          "offset": 8,
+          "type": "T018"
+        },
+        {
+          "name": "streamingSets",
+          "flags": 32,
+          "offset": 12,
+          "type": "T020"
+        },
+        {
+          "name": "faceData",
+          "flags": 32,
+          "offset": 16,
+          "type": "T022"
+        },
+        {
+          "name": "edgeData",
+          "flags": 32,
+          "offset": 20,
+          "type": "T022"
+        },
+        {
+          "name": "faceDataStriding",
+          "flags": 32,
+          "offset": 24,
+          "type": "T007"
+        },
+        {
+          "name": "edgeDataStriding",
+          "flags": 32,
+          "offset": 28,
+          "type": "T007"
+        },
+        {
+          "name": "flags",
+          "flags": 36,
+          "offset": 32,
+          "type": "T024"
+        },
+        {
+          "name": "aabb",
+          "flags": 32,
+          "offset": 48,
+          "type": "T025"
+        },
+        {
+          "name": "erosionRadius",
+          "flags": 32,
+          "offset": 80,
+          "type": "T026"
+        },
+        {
+          "name": "userData",
+          "flags": 32,
+          "offset": 84,
+          "type": "T027"
+        },
+        {
+          "name": "cachedFaceIterator",
+          "flags": 32,
+          "offset": 92,
+          "type": "T028"
+        },
+        {
+          "name": "clearanceCacheSeedingDataSet",
+          "flags": 32,
+          "offset": 96,
+          "type": "T030"
+        }
+      ]
+    },
+    {
+      "key": "T014",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T015",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T015"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T015",
+      "name": "hkaiNavMesh::Face",
+      "parent": null,
+      "optbits": 45,
+      "format": 7,
+      "version": 6,
+      "size": 16,
+      "align": 4,
+      "fields": [
+        {
+          "name": "startEdgeIndex",
+          "flags": 32,
+          "offset": 0,
+          "type": "T036"
+        },
+        {
+          "name": "startUserEdgeIndex",
+          "flags": 32,
+          "offset": 4,
+          "type": "T036"
+        },
+        {
+          "name": "numEdges",
+          "flags": 32,
+          "offset": 8,
+          "type": "T037"
+        },
+        {
+          "name": "numUserEdges",
+          "flags": 32,
+          "offset": 10,
+          "type": "T037"
+        },
+        {
+          "name": "clusterIndex",
+          "flags": 32,
+          "offset": 12,
+          "type": "T037"
+        },
+        {
+          "name": "padding",
+          "flags": 32,
+          "offset": 14,
+          "type": "T038"
+        }
+      ]
+    },
+    {
+      "key": "T016",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T017",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T017"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T017",
+      "name": "hkaiNavMesh::Edge",
+      "parent": null,
+      "optbits": 45,
+      "format": 7,
+      "version": 9,
+      "size": 20,
+      "align": 4,
+      "fields": [
+        {
+          "name": "a",
+          "flags": 32,
+          "offset": 0,
+          "type": "T036"
+        },
+        {
+          "name": "b",
+          "flags": 32,
+          "offset": 4,
+          "type": "T036"
+        },
+        {
+          "name": "oppositeEdge",
+          "flags": 32,
+          "offset": 8,
+          "type": "T041"
+        },
+        {
+          "name": "oppositeFace",
+          "flags": 32,
+          "offset": 12,
+          "type": "T041"
+        },
+        {
+          "name": "flags",
+          "flags": 32,
+          "offset": 16,
+          "type": "T042"
+        },
+        {
+          "name": "paddingByte",
+          "flags": 32,
+          "offset": 17,
+          "type": "T044"
+        },
+        {
+          "name": "userEdgeCost",
+          "flags": 32,
+          "offset": 18,
+          "type": "T045"
+        }
+      ]
+    },
+    {
+      "key": "T018",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T019",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T019"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T019",
+      "name": "hkVector4",
+      "parent": "T035",
+      "optbits": 0
+    },
+    {
+      "key": "T020",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T021",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T021"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T021",
+      "name": "hkaiAnnotatedStreamingSet",
+      "parent": null,
+      "optbits": 41,
+      "format": 7,
+      "size": 8,
+      "align": 4,
+      "fields": [
+        {
+          "name": "side",
+          "flags": 32,
+          "offset": 0,
+          "type": "T047"
+        },
+        {
+          "name": "streamingSet",
+          "flags": 32,
+          "offset": 4,
+          "type": "T049"
+        }
+      ]
+    },
+    {
+      "key": "T022",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T023",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T023"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T023",
+      "name": "hkInt32",
+      "parent": "T007",
+      "optbits": 0
+    },
+    {
+      "key": "T024",
+      "name": "unsigned char",
+      "parent": null,
+      "optbits": 9,
+      "format": 8196,
+      "size": 1,
+      "align": 1
+    },
+    {
+      "key": "T025",
+      "name": "hkAabb",
+      "parent": null,
+      "optbits": 41,
+      "format": 7,
+      "size": 32,
+      "align": 16,
+      "fields": [
+        {
+          "name": "min",
+          "flags": 32,
+          "offset": 0,
+          "type": "T019"
+        },
+        {
+          "name": "max",
+          "flags": 32,
+          "offset": 16,
+          "type": "T019"
+        }
+      ]
+    },
+    {
+      "key": "T026",
+      "name": "hkReal",
+      "parent": "T033",
+      "optbits": 0
+    },
+    {
+      "key": "T027",
+      "name": "hkUlong",
+      "parent": "T034",
+      "optbits": 0
+    },
+    {
+      "key": "T028",
+      "name": "hkRefPtr",
+      "parent": null,
+      "optbits": 43,
+      "format": 6,
+      "subtype": "T029",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "offset": 0,
+          "type": "T005"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tTYPE",
+          "kind": "type",
+          "value": "T029"
+        }
+      ]
+    },
+    {
+      "key": "T029",
+      "name": "hkaiNavMeshStaticTreeFaceIterator",
+      "parent": "T060",
+      "optbits": 41,
+      "format": 7,
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "tree",
+          "flags": 36,
+          "offset": 0,
+          "type": "T061"
+        }
+      ]
+    },
+    {
+      "key": "T030",
+      "name": "hkRefPtr",
+      "parent": null,
+      "optbits": 43,
+      "format": 6,
+      "subtype": "T031",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "offset": 0,
+          "type": "T005"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tTYPE",
+          "kind": "type",
+          "value": "T031"
+        }
+      ]
+    },
+    {
+      "key": "T031",
+      "name": "hkaiNavMeshClearanceCacheSeeding::CacheDataSet",
+      "parent": "T011",
+      "optbits": 45,
+      "format": 7,
+      "version": 1,
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "cacheDatas",
+          "flags": 36,
+          "offset": 0,
+          "type": "T063"
+        }
+      ]
+    },
+    {
+      "key": "T032",
+      "name": "hkBaseObject",
+      "parent": null,
+      "optbits": 57,
+      "format": 7,
+      "size": 1,
+      "align": 1,
+      "flags": 16,
+      "fields": []
+    },
+    {
+      "key": "T033",
+      "name": "float",
+      "parent": null,
+      "optbits": 9,
+      "format": 1525253,
+      "size": 4,
+      "align": 4
+    },
+    {
+      "key": "T034",
+      "name": "unsigned long long",
+      "parent": null,
+      "optbits": 9,
+      "format": 65540,
+      "size": 8,
+      "align": 4
+    },
+    {
+      "key": "T035",
+      "name": "hkVector4f",
+      "parent": null,
+      "optbits": 11,
+      "format": 1064,
+      "subtype": "T033",
+      "size": 16,
+      "align": 16,
+      "req_align_encoded": 4
+    },
+    {
+      "key": "T036",
+      "name": "hkaiIndex",
+      "parent": "T023",
+      "optbits": 0,
+      "templates": [
+        {
+          "name": "tTYPE",
+          "kind": "type",
+          "value": "T023"
+        }
+      ]
+    },
+    {
+      "key": "T037",
+      "name": "hkInt16",
+      "parent": "T039",
+      "optbits": 0
+    },
+    {
+      "key": "T038",
+      "name": "hkUint16",
+      "parent": "T040",
+      "optbits": 0
+    },
+    {
+      "key": "T039",
+      "name": "short",
+      "parent": null,
+      "optbits": 9,
+      "format": 16900,
+      "size": 2,
+      "align": 2
+    },
+    {
+      "key": "T040",
+      "name": "unsigned short",
+      "parent": null,
+      "optbits": 9,
+      "format": 16388,
+      "size": 2,
+      "align": 2
+    },
+    {
+      "key": "T041",
+      "name": "hkaiPackedKey_",
+      "parent": "T046",
+      "optbits": 0,
+      "templates": [
+        {
+          "name": "tSECTIONINDEX",
+          "kind": "type",
+          "value": "T036"
+        },
+        {
+          "name": "tINDEX",
+          "kind": "type",
+          "value": "T036"
+        }
+      ]
+    },
+    {
+      "key": "T042",
+      "name": "hkFlags",
+      "parent": null,
+      "optbits": 41,
+      "format": 8196,
+      "size": 1,
+      "align": 1,
+      "fields": [
+        {
+          "name": "storage",
+          "flags": 34,
+          "offset": 0,
+          "type": "T044"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tBITS",
+          "kind": "type",
+          "value": "T043"
+        },
+        {
+          "name": "tSTORAGE",
+          "kind": "type",
+          "value": "T044"
+        }
+      ]
+    },
+    {
+      "key": "T043",
+      "name": "hkaiNavMesh::EdgeFlagBits",
+      "parent": null,
+      "optbits": 0
+    },
+    {
+      "key": "T044",
+      "name": "hkUint8",
+      "parent": "T024",
+      "optbits": 0
+    },
+    {
+      "key": "T045",
+      "name": "hkHalf16",
+      "parent": null,
+      "optbits": 41,
+      "format": 476677,
+      "size": 2,
+      "align": 2,
+      "fields": [
+        {
+          "name": "value",
+          "flags": 36,
+          "offset": 0,
+          "type": "T037"
+        }
+      ]
+    },
+    {
+      "key": "T046",
+      "name": "unsigned int",
+      "parent": null,
+      "optbits": 9,
+      "format": 32772,
+      "size": 4,
+      "align": 4
+    },
+    {
+      "key": "T047",
+      "name": "hkEnum",
+      "parent": null,
+      "optbits": 41,
+      "format": 8196,
+      "size": 1,
+      "align": 1,
+      "fields": [
+        {
+          "name": "storage",
+          "flags": 36,
+          "offset": 0,
+          "type": "T044"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tENUM",
+          "kind": "type",
+          "value": "T048"
+        },
+        {
+          "name": "tSTORAGE",
+          "kind": "type",
+          "value": "T044"
+        }
+      ]
+    },
+    {
+      "key": "T048",
+      "name": "hkaiAnnotatedStreamingSet::Side",
+      "parent": null,
+      "optbits": 0
+    },
+    {
+      "key": "T049",
+      "name": "hkRefPtr",
+      "parent": null,
+      "optbits": 43,
+      "format": 6,
+      "subtype": "T050",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "offset": 0,
+          "type": "T005"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tTYPE",
+          "kind": "type",
+          "value": "T050"
+        }
+      ]
+    },
+    {
+      "key": "T050",
+      "name": "hkaiStreamingSet",
+      "parent": "T011",
+      "optbits": 45,
+      "format": 7,
+      "version": 2,
+      "size": 28,
+      "align": 4,
+      "fields": [
+        {
+          "name": "aSectionUid",
+          "flags": 32,
+          "offset": 0,
+          "type": "T057"
+        },
+        {
+          "name": "bSectionUid",
+          "flags": 32,
+          "offset": 4,
+          "type": "T057"
+        },
+        {
+          "name": "meshConnections",
+          "flags": 32,
+          "offset": 8,
+          "type": "T067"
+        },
+        {
+          "name": "graphConnections",
+          "flags": 32,
+          "offset": 12,
+          "type": "T069"
+        },
+        {
+          "name": "volumeConnections",
+          "flags": 32,
+          "offset": 16,
+          "type": "T071"
+        },
+        {
+          "name": "aConnectionAabbs",
+          "flags": 32,
+          "offset": 20,
+          "type": "T073"
+        },
+        {
+          "name": "bConnectionAabbs",
+          "flags": 32,
+          "offset": 24,
+          "type": "T073"
+        }
+      ]
+    },
+    {
+      "key": "T051",
+      "name": "hkaiDirectedGraphExplicitCost",
+      "parent": "T011",
+      "optbits": 45,
+      "format": 7,
+      "version": 9,
+      "size": 40,
+      "align": 4,
+      "fields": [
+        {
+          "name": "positions",
+          "flags": 32,
+          "offset": 0,
+          "type": "T018"
+        },
+        {
+          "name": "nodes",
+          "flags": 32,
+          "offset": 4,
+          "type": "T052"
+        },
+        {
+          "name": "edges",
+          "flags": 32,
+          "offset": 8,
+          "type": "T054"
+        },
+        {
+          "name": "nodeData",
+          "flags": 32,
+          "offset": 12,
+          "type": "T056"
+        },
+        {
+          "name": "edgeData",
+          "flags": 32,
+          "offset": 16,
+          "type": "T056"
+        },
+        {
+          "name": "nodeDataStriding",
+          "flags": 32,
+          "offset": 20,
+          "type": "T007"
+        },
+        {
+          "name": "edgeDataStriding",
+          "flags": 32,
+          "offset": 24,
+          "type": "T007"
+        },
+        {
+          "name": "streamingSets",
+          "flags": 32,
+          "offset": 28,
+          "type": "T020"
+        },
+        {
+          "name": "userData",
+          "flags": 32,
+          "offset": 32,
+          "type": "T027"
+        }
+      ]
+    },
+    {
+      "key": "T052",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T053",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T053"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T053",
+      "name": "hkaiDirectedGraphExplicitCost::Node",
+      "parent": null,
+      "optbits": 45,
+      "format": 7,
+      "version": 1,
+      "size": 8,
+      "align": 4,
+      "fields": [
+        {
+          "name": "startEdgeIndex",
+          "flags": 32,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "numEdges",
+          "flags": 32,
+          "offset": 4,
+          "type": "T007"
+        }
+      ]
+    },
+    {
+      "key": "T054",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T055",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T055"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T055",
+      "name": "hkaiDirectedGraphExplicitCost::Edge",
+      "parent": null,
+      "optbits": 45,
+      "format": 7,
+      "version": 1,
+      "size": 8,
+      "align": 4,
+      "fields": [
+        {
+          "name": "cost",
+          "flags": 32,
+          "offset": 0,
+          "type": "T045"
+        },
+        {
+          "name": "flags",
+          "flags": 32,
+          "offset": 2,
+          "type": "T058"
+        },
+        {
+          "name": "target",
+          "flags": 34,
+          "offset": 4,
+          "type": "T041"
+        }
+      ]
+    },
+    {
+      "key": "T056",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T057",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T057"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T057",
+      "name": "hkUint32",
+      "parent": "T046",
+      "optbits": 0
+    },
+    {
+      "key": "T058",
+      "name": "hkFlags",
+      "parent": null,
+      "optbits": 41,
+      "format": 16388,
+      "size": 2,
+      "align": 2,
+      "fields": [
+        {
+          "name": "storage",
+          "flags": 34,
+          "offset": 0,
+          "type": "T038"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tBITS",
+          "kind": "type",
+          "value": "T059"
+        },
+        {
+          "name": "tSTORAGE",
+          "kind": "type",
+          "value": "T038"
+        }
+      ]
+    },
+    {
+      "key": "T059",
+      "name": "hkaiDirectedGraphExplicitCost::EdgeBits",
+      "parent": null,
+      "optbits": 0
+    },
+    {
+      "key": "T060",
+      "name": "hkaiNavMeshFaceIterator",
+      "parent": "T011",
+      "optbits": 57,
+      "format": 7,
+      "size": 1,
+      "align": 1,
+      "flags": 2,
+      "fields": []
+    },
+    {
+      "key": "T061",
+      "name": "hkRefPtr",
+      "parent": null,
+      "optbits": 43,
+      "format": 6,
+      "subtype": "T062",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "offset": 0,
+          "type": "T005"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tTYPE",
+          "kind": "type",
+          "value": "T062"
+        }
+      ]
+    },
+    {
+      "key": "T062",
+      "name": "hkcdStaticAabbTree",
+      "parent": "T011",
+      "optbits": 45,
+      "format": 7,
+      "version": 3,
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "treePtr",
+          "flags": 34,
+          "offset": 0,
+          "type": "T075"
+        }
+      ]
+    },
+    {
+      "key": "T063",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T064",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T064"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T064",
+      "name": "hkaiNavMeshClearanceCacheSeeding::CacheData",
+      "parent": null,
+      "optbits": 45,
+      "format": 7,
+      "version": 1,
+      "size": 8,
+      "align": 4,
+      "fields": [
+        {
+          "name": "seedingDataIdentifier",
+          "flags": 32,
+          "offset": 0,
+          "type": "T057"
+        },
+        {
+          "name": "initialCache",
+          "flags": 32,
+          "offset": 4,
+          "type": "T065"
+        }
+      ]
+    },
+    {
+      "key": "T065",
+      "name": "hkRefPtr",
+      "parent": null,
+      "optbits": 43,
+      "format": 6,
+      "subtype": "T066",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "offset": 0,
+          "type": "T005"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tTYPE",
+          "kind": "type",
+          "value": "T066"
+        }
+      ]
+    },
+    {
+      "key": "T066",
+      "name": "hkaiNavMeshClearanceCache",
+      "parent": "T011",
+      "optbits": 45,
+      "format": 7,
+      "version": 4,
+      "size": 40,
+      "align": 4,
+      "fields": [
+        {
+          "name": "clearanceCeiling",
+          "flags": 34,
+          "offset": 0,
+          "type": "T026"
+        },
+        {
+          "name": "clearanceBias",
+          "flags": 34,
+          "offset": 4,
+          "type": "T026"
+        },
+        {
+          "name": "clearanceIntToRealMultiplier",
+          "flags": 34,
+          "offset": 8,
+          "type": "T026"
+        },
+        {
+          "name": "clearanceRealToIntMultiplier",
+          "flags": 34,
+          "offset": 12,
+          "type": "T026"
+        },
+        {
+          "name": "faceOffsets",
+          "flags": 34,
+          "offset": 16,
+          "type": "T056"
+        },
+        {
+          "name": "edgePairClearances",
+          "flags": 34,
+          "offset": 20,
+          "type": "T077"
+        },
+        {
+          "name": "unusedEdgePairElements",
+          "flags": 34,
+          "offset": 24,
+          "type": "T007"
+        },
+        {
+          "name": "mcpData",
+          "flags": 34,
+          "offset": 28,
+          "type": "T078"
+        },
+        {
+          "name": "vertexClearances",
+          "flags": 34,
+          "offset": 32,
+          "type": "T077"
+        },
+        {
+          "name": "uncalculatedFacesLowerBound",
+          "flags": 34,
+          "offset": 36,
+          "type": "T007"
+        }
+      ]
+    },
+    {
+      "key": "T067",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T068",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T068"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T068",
+      "name": "hkaiStreamingSet::NavMeshConnection",
+      "parent": null,
+      "optbits": 45,
+      "format": 7,
+      "version": 1,
+      "size": 16,
+      "align": 4,
+      "fields": [
+        {
+          "name": "aFaceEdgeIndex",
+          "flags": 32,
+          "offset": 0,
+          "type": "T074"
+        },
+        {
+          "name": "bFaceEdgeIndex",
+          "flags": 32,
+          "offset": 8,
+          "type": "T074"
+        }
+      ]
+    },
+    {
+      "key": "T069",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T070",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T070"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T070",
+      "name": "hkaiStreamingSet::GraphConnection",
+      "parent": null,
+      "optbits": 45,
+      "format": 7,
+      "version": 4,
+      "size": 20,
+      "align": 4,
+      "fields": [
+        {
+          "name": "aNodeIndex",
+          "flags": 32,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "bNodeIndex",
+          "flags": 32,
+          "offset": 4,
+          "type": "T007"
+        },
+        {
+          "name": "aEdgeData",
+          "flags": 32,
+          "offset": 8,
+          "type": "T057"
+        },
+        {
+          "name": "bEdgeData",
+          "flags": 32,
+          "offset": 12,
+          "type": "T057"
+        },
+        {
+          "name": "aEdgeCost",
+          "flags": 32,
+          "offset": 16,
+          "type": "T045"
+        },
+        {
+          "name": "bEdgeCost",
+          "flags": 32,
+          "offset": 18,
+          "type": "T045"
+        }
+      ]
+    },
+    {
+      "key": "T071",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T072",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T072"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T072",
+      "name": "hkaiStreamingSet::VolumeConnection",
+      "parent": null,
+      "optbits": 0
+    },
+    {
+      "key": "T073",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T025",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T025"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T074",
+      "name": "hkaiFaceEdgeIndexPair",
+      "parent": null,
+      "optbits": 41,
+      "format": 7,
+      "size": 8,
+      "align": 4,
+      "fields": [
+        {
+          "name": "faceIndex",
+          "flags": 32,
+          "offset": 0,
+          "type": "T036"
+        },
+        {
+          "name": "edgeIndex",
+          "flags": 32,
+          "offset": 4,
+          "type": "T036"
+        }
+      ]
+    },
+    {
+      "key": "T075",
+      "name": "hkRefPtr",
+      "parent": null,
+      "optbits": 43,
+      "format": 6,
+      "subtype": "T076",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "ptr",
+          "flags": 36,
+          "offset": 0,
+          "type": "T005"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tTYPE",
+          "kind": "type",
+          "value": "T076"
+        }
+      ]
+    },
+    {
+      "key": "T076",
+      "name": "hkcdStaticAabbTree::Impl",
+      "parent": "T011",
+      "optbits": 45,
+      "format": 7,
+      "version": 1,
+      "size": 48,
+      "align": 16,
+      "fields": [
+        {
+          "name": "tree",
+          "flags": 32,
+          "offset": 0,
+          "type": "T080"
+        }
+      ]
+    },
+    {
+      "key": "T077",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T044",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T044"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T078",
+      "name": "hkArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T079",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "m_data",
+          "flags": 34,
+          "offset": 0,
+          "type": "T005"
+        },
+        {
+          "name": "m_size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "m_capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T079"
+        },
+        {
+          "name": "tAllocator",
+          "kind": "type",
+          "value": "T004"
+        }
+      ]
+    },
+    {
+      "key": "T079",
+      "name": "hkaiNavMeshClearanceCache::McpDataInteger",
+      "parent": null,
+      "optbits": 41,
+      "format": 7,
+      "size": 2,
+      "align": 1,
+      "fields": [
+        {
+          "name": "interpolant",
+          "flags": 32,
+          "offset": 0,
+          "type": "T044"
+        },
+        {
+          "name": "clearance",
+          "flags": 32,
+          "offset": 1,
+          "type": "T044"
+        }
+      ]
+    },
+    {
+      "key": "T080",
+      "name": "hkcdStaticTree::Aabb6BytesTree",
+      "parent": "T081",
+      "optbits": 0
+    },
+    {
+      "key": "T081",
+      "name": "hkcdStaticTree::AabbTree",
+      "parent": "T083",
+      "optbits": 41,
+      "format": 7,
+      "size": 48,
+      "align": 16,
+      "fields": [
+        {
+          "name": "nodes",
+          "flags": 32,
+          "offset": 0,
+          "type": "T084"
+        },
+        {
+          "name": "domain",
+          "flags": 32,
+          "offset": 16,
+          "type": "T025"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tNODE",
+          "kind": "type",
+          "value": "T082"
+        }
+      ]
+    },
+    {
+      "key": "T082",
+      "name": "hkcdCompressedAabbCodecs::Aabb6BytesCodec",
+      "parent": "T087",
+      "optbits": 41,
+      "format": 7,
+      "size": 6,
+      "align": 2,
+      "fields": [
+        {
+          "name": "hiData",
+          "flags": 32,
+          "offset": 3,
+          "type": "T044"
+        },
+        {
+          "name": "loData",
+          "flags": 32,
+          "offset": 4,
+          "type": "T038"
+        }
+      ]
+    },
+    {
+      "key": "T083",
+      "name": "hkcdStaticTree::AabbTreeBase",
+      "parent": null,
+      "optbits": 57,
+      "format": 7,
+      "size": 1,
+      "align": 1,
+      "flags": 16,
+      "fields": []
+    },
+    {
+      "key": "T084",
+      "name": "hkRelArray",
+      "parent": null,
+      "optbits": 43,
+      "format": 8,
+      "subtype": "T082",
+      "size": 4,
+      "align": 4,
+      "fields": [
+        {
+          "name": "offset",
+          "flags": 34,
+          "offset": 0,
+          "type": "T085"
+        },
+        {
+          "name": "size",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        },
+        {
+          "name": "capacityAndFlags",
+          "flags": 34,
+          "offset": 0,
+          "type": "T007"
+        }
+      ],
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T082"
+        }
+      ]
+    },
+    {
+      "key": "T085",
+      "name": "hkInt64",
+      "parent": "T086",
+      "optbits": 0
+    },
+    {
+      "key": "T086",
+      "name": "long long",
+      "parent": null,
+      "optbits": 9,
+      "format": 66052,
+      "size": 8,
+      "align": 4
+    },
+    {
+      "key": "T087",
+      "name": "hkcdCompressedAabbCodecs::CompressedAabbCodec",
+      "parent": "T088",
+      "optbits": 41,
+      "format": 7,
+      "size": 3,
+      "align": 1,
+      "fields": [
+        {
+          "name": "xyz",
+          "flags": 32,
+          "offset": 0,
+          "type": "T089"
+        }
+      ]
+    },
+    {
+      "key": "T088",
+      "name": "hkcdCompressedAabbCodecs::AabbCodecBase",
+      "parent": null,
+      "optbits": 57,
+      "format": 7,
+      "size": 1,
+      "align": 1,
+      "flags": 16,
+      "fields": []
+    },
+    {
+      "key": "T089",
+      "name": "T[N]",
+      "parent": null,
+      "optbits": 11,
+      "format": 808,
+      "subtype": "T044",
+      "size": 3,
+      "align": 1,
+      "templates": [
+        {
+          "name": "tT",
+          "kind": "type",
+          "value": "T044"
+        },
+        {
+          "name": "vN",
+          "kind": "int",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

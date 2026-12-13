@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="EDF6MissionEventRegistration" inherits="Node" version="4.7">
+    <brief_description>Event transition/registration</brief_description>
+    <description>Links a source Event with a target Event and its conditions; transition timing, invocation modes and native trigger lifecycle are represented separately.</description>
+    <tutorials></tutorials>
+</class>

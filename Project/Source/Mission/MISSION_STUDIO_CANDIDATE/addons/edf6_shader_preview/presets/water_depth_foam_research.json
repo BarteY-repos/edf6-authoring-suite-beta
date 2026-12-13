@@ -1,0 +1,1 @@
+{"schema":"EDF6_GODOT_MATERIAL_PREVIEW_V1","shader_name":"EDF6_WATER_DEPTH_FOAM_RESEARCH","textures":{},"params":{"u_water_color":[0.03,0.2,0.31,0.82],"u_blend_depth":2.0,"u_bubble_depth":1.0,"u_near_fade":1.0}}

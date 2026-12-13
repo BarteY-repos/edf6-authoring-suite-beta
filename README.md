@@ -1,4 +1,4 @@
-# EDF6 Authoring Suite (beta)
+# EDF6 Authoring Suite (Beta 0.8)
 
 A map and mission editor for **EARTH DEFENSE FORCE 6** on PC. No scripting needed. You need your own copy of the game.
 
@@ -35,6 +35,10 @@ You need 64-bit Windows 10 or 11 and a graphics card with Vulkan.
 - Own trees do not sway in the wind.
 
 All limits are in [Known limits](Guide/11_known_limits.md). When you report a problem, add the text from **EDF6 > Open Tool Log**, and `EDF6ModLoader.log` from the game folder if it happened in the game.
+
+## Source
+
+The source of the editor and its map tools is in this repository, except seven small files that only the zip has. [BUILD.md](BUILD.md) shows how to build it on Godot 4.7.2.
 
 ## License
 
