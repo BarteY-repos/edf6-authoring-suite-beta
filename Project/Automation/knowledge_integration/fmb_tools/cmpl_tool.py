@@ -22,6 +22,9 @@ import hashlib
 import struct
 from pathlib import Path
 
+NULL = 0x1000  # empty link of the search tree in compress_exact
+MAXC = 18  # longest copy
+
 def decompress(data: bytes) -> bytes:
     """CMPL decompressor, written after BlueAmulet's description of the format (token decode fixed 2026-08-12).
 
