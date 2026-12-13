@@ -31,7 +31,14 @@ public:
         // published logical pack; the runtime manifest never exposes this local path.
         String mode_config_source_path;
         int mode_config_source_slot = -1;
+        // What this pack changes in the base campaign's limits: difficulty (see difficulty_name) -> weapon_drop,
+        // weapon_limit, armor_limit ([first mission, last mission]), enemy_hp, enemy_attack (factors). Mod Platform
+        // 1.2.0 reads it from bundle.json; an older one ignores it and the pack plays with the campaign's limits.
+        Dictionary mode_limits;
     };
+
+    static constexpr int DIFFICULTY_COUNT = 5;
+    static const char *difficulty_name(int p_index); // EASY .. INFERNO
 
     struct AssetRef {
         String id;

@@ -431,6 +431,57 @@ bool EDF6BundleProject::parse_distribution(const String &p_name, AssetDistributi
     return false;
 }
 
+const char *EDF6BundleProject::difficulty_name(int p_index) {
+    static const char *names[DIFFICULTY_COUNT] = { "EASY", "NORMAL", "HARD", "HARDEST", "INFERNO" };
+    ERR_FAIL_INDEX_V(p_index, DIFFICULTY_COUNT, "");
+    return names[p_index];
+}
+
+// The rules of Mod Platform's parse_mode_limits: a Bundle it would refuse must not be published.
+// r_limits gets whole numbers as int, so the text of a saved and reopened project stays the same.
+static bool _bundle_read_limits(const Variant &p_value, const String &p_pack_id, Dictionary &r_limits, String &r_error) {
+    const String where = "Pack " + p_pack_id + " limits: ";
+    r_limits = Dictionary();
+    if (p_value.get_type() == Variant::NIL) return true;
+    if (p_value.get_type() != Variant::DICTIONARY) { r_error = where + "must be an object."; return false; }
+    const Dictionary source = p_value;
+    const Array difficulties = source.keys();
+    for (int i = 0; i < difficulties.size(); i++) {
+        const String difficulty = difficulties[i];
+        bool known = false;
+        for (int d = 0; d < EDF6BundleProject::DIFFICULTY_COUNT; d++) known = known || difficulty == EDF6BundleProject::difficulty_name(d);
+        if (!known || source[difficulties[i]].get_type() != Variant::DICTIONARY) { r_error = where + "unknown or invalid difficulty " + difficulty + "."; return false; }
+        const Dictionary row = source[difficulties[i]];
+        const Array keys = row.keys();
+        Dictionary out;
+        for (int k = 0; k < keys.size(); k++) {
+            const String key = keys[k];
+            const Variant value = row[keys[k]];
+            const String field = difficulty + " " + key;
+            if (key == "enemy_hp" || key == "enemy_attack") {
+                const double factor = value;
+                if (!value.is_num() || !(factor >= 0.01 && factor <= 100.0)) { r_error = where + field + " must be from 0.01 to 100 (1% to 10000%)."; return false; }
+                out[key] = factor;
+                continue;
+            }
+            const double highest = key == "armor_limit" ? 1000000.0 : 250.0;
+            if (key != "weapon_drop" && key != "weapon_limit" && key != "armor_limit") { r_error = where + "unknown value " + field + "."; return false; }
+            const Array pair = value.get_type() == Variant::ARRAY ? Array(value) : Array();
+            if (pair.size() != 2) { r_error = where + field + " needs two numbers: first mission, last mission."; return false; }
+            Array whole;
+            for (int n = 0; n < 2; n++) {
+                const double number = pair[n];
+                if (!pair[n].is_num() || !(number >= 0.0 && number <= highest) || number != Math::floor(number)) { r_error = where + field + " must be a whole number from 0 to " + itos(int64_t(highest)) + "."; return false; }
+                whole.push_back(int64_t(number));
+            }
+            if (key != "weapon_drop" && (int64_t(whole[0]) == 0) != (int64_t(whole[1]) == 0)) { r_error = where + field + ": set both numbers to 0 for no limit, or both to 1 or more."; return false; }
+            out[key] = whole;
+        }
+        if (!out.is_empty()) r_limits[difficulty] = out;
+    }
+    return true;
+}
+
 static Dictionary _bundle_mission_dict(const EDF6BundleProject::MissionRef &m) {
     Dictionary d; d["id"] = m.id; d["title"] = m.title; d["scene_path"] = m.scene_path; d["enabled"] = m.enabled; return d;
 }
@@ -440,6 +491,7 @@ static Dictionary _bundle_pack_dict(const EDF6BundleProject::LogicalPack &p) {
     if (!p.mode_config_source_path.strip_edges().is_empty() || p.mode_config_source_slot >= 0) {
         Dictionary mc; mc["path"] = p.mode_config_source_path; mc["source_slot"] = p.mode_config_source_slot; d["mode_config_source"] = mc;
     }
+    if (!p.mode_limits.is_empty()) d["mode_limits"] = p.mode_limits;
     Array missions; for (int i = 0; i < p.missions.size(); i++) missions.push_back(_bundle_mission_dict(p.missions[i])); d["missions"] = missions; return d;
 }
 
@@ -547,6 +599,7 @@ bool EDF6BundleProject::load(const String &p_path, Project &r_project, String &r
             } else if (mode_source_v.get_type() != Variant::NIL) {
                 r_parse_error = "mode_config_source must be an object for pack " + pack.id; return false;
             }
+            if (!_bundle_read_limits(pd.get("mode_limits", Variant()), pack.id, pack.mode_limits, r_parse_error)) return false;
             Array missions;
             if (!require_array(pd, "missions", missions)) return false;
             for (int m = 0; m < missions.size(); m++) {
@@ -661,6 +714,9 @@ bool EDF6BundleProject::validate(const Project &p, String &r_error, bool p_requi
         const bool has_mode_slot = pack.mode_config_source_slot >= 0;
         if (has_mode_path != has_mode_slot) { r_error = "Pack " + pack.id + " must set both mode_config_source path and source_slot, or neither."; return false; }
         if (has_mode_slot && (pack.mode_config_source_slot < 3 || pack.mode_config_source_slot > 99)) { r_error = "Pack " + pack.id + " mode_config source_slot must be MP03..MP99."; return false; }
+        Dictionary checked_limits;
+        if (!_bundle_read_limits(pack.mode_limits, pack.id, checked_limits, r_error)) return false;
+        if (has_mode_path && !pack.mode_limits.is_empty()) { r_error = "Pack " + pack.id + " has its own limits and an advanced donor CONFIG.SGO. Clear one of them."; return false; }
         if (has_mode_path) {
             mode_config_pack_count++;
             if (p_require_sources && !FileAccess::exists(_bundle_globalize(pack.mode_config_source_path))) { r_error = "Pack mode_config source is missing: " + pack.id + " -> " + pack.mode_config_source_path; return false; }
@@ -1426,6 +1482,7 @@ static EDF6BundleProject::BuildSummary _bundle_build(const EDF6BundleProject::Pr
         if (pack.preferred_dev_slot >= 3 && pack.preferred_dev_slot <= 99) { runtime_pack["preferred_slot"] = pack.preferred_dev_slot; runtime_pack["slot_parity"] = (pack.preferred_dev_slot & 1) ? "odd" : "even"; }
         if (has_mode_config) runtime_pack["mode_config"] = mode_config_runtime;
         else runtime_pack["mode_template"] = "vanilla_by_parity";
+        if (!pack.mode_limits.is_empty()) runtime_pack["mode_limits"] = pack.mode_limits;
         published_packs.push_back(runtime_pack);
     }
 

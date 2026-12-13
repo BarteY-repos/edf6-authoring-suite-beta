@@ -622,8 +622,9 @@ class EDF6MissionStudioEditorPlugin : public EditorPlugin {
     FileDialog *bundle_open_dialog = nullptr;
     FileDialog *bundle_output_dialog = nullptr;
     FileDialog *bundle_map_workspace_dialog = nullptr;
-    ConfirmationDialog *bundle_mode_caps_dialog = nullptr;
-    Vector<SpinBox *> bundle_mode_caps_spins;
+    ConfirmationDialog *bundle_limits_dialog = nullptr;
+    Label *bundle_limits_label = nullptr;
+    Vector<SpinBox *> bundle_limits_spins; // BUNDLE_LIMIT_COLUMNS per difficulty
     FileDialog *bundle_mode_config_dialog = nullptr;
     String selected_bundle_project_path;
     EDF6BundleProject::Project bundle_project;
@@ -663,8 +664,9 @@ class EDF6MissionStudioEditorPlugin : public EditorPlugin {
     void _bundle_tree_selected();
     void _bundle_choose_mode_config();
     void _bundle_mode_config_selected(const String &p_path);
-    void _bundle_edit_mode_caps();
-    void _bundle_mode_caps_confirmed();
+    void _bundle_edit_limits();
+    void _bundle_limits_campaign_values(const String &p_action);
+    void _bundle_limits_confirmed();
     int _bundle_selected_pack_index() const;
     bool _bundle_selected_indices(int &r_pack, int &r_mission, int &r_asset, String &r_kind) const;
     void _bundle_add_pack();

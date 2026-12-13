@@ -4006,6 +4006,7 @@ void EDF6MissionStudioEditorPlugin::_bundle_refresh_tree() {
         if (!fallback_pack) fallback_pack = pitem;
         String pack_label = vformat("%02d  %s  [%s]", pi + 1, pack.name, pack.id);
         if (!pack.mode_config_source_path.strip_edges().is_empty()) pack_label += vformat("  [Advanced donor MP%02d]", pack.mode_config_source_slot);
+        if (!pack.mode_limits.is_empty()) pack_label += "  [own limits]";
         pitem->set_text(0, pack_label);
         pitem->set_tooltip_text(0, "Click to edit logical-pack settings. Normal authored packs use the automatic base-game Scenario template; CONFIG donor fields are advanced overrides.");
         Dictionary pmd; pmd["kind"] = "pack"; pmd["pack"] = pi; pitem->set_metadata(0, pmd);
@@ -4149,161 +4150,136 @@ void EDF6MissionStudioEditorPlugin::_bundle_mode_config_selected(const String &p
     _set_status("Selected per-pack CONFIG source. Set the source MissionPack slot (usually 3 for an MP03 donor), then Apply + Save Bundle/Pack Settings.");
 }
 
-void EDF6MissionStudioEditorPlugin::_bundle_edit_mode_caps() {
+// Limits window, per difficulty: weapon drop level, online weapon limit, online armor limit (each for the first
+// and the last mission of the pack), enemy HP and attack in percent of the campaign's. The numbers are the base
+// campaign's (ModeList of the game's CONFIG.SGO); only what differs from them is saved.
+static constexpr int BUNDLE_LIMIT_COLUMNS = 8;
+static constexpr int BUNDLE_CAMPAIGN_LIMITS[EDF6BundleProject::DIFFICULTY_COUNT][BUNDLE_LIMIT_COLUMNS] = {
+    { 0, 23, 2, 27, 358, 2322, 100, 100 },
+    { 0, 25, 2, 27, 358, 2322, 100, 100 },
+    { 2, 50, 5, 52, 1072, 5000, 100, 100 },
+    { 32, 75, 35, 77, 5000, 10358, 100, 100 },
+    { 50, 100, 60, 99, 8572, 22500, 100, 100 },
+};
+static const char *BUNDLE_LIMIT_PAIRS[3] = { "weapon_drop", "weapon_limit", "armor_limit" };
+static const char *BUNDLE_LIMIT_FACTORS[2] = { "enemy_hp", "enemy_attack" };
+
+void EDF6MissionStudioEditorPlugin::_bundle_edit_limits() {
     if (!bundle_project_loaded) { _set_status("Open a Bundle Project first."); return; }
     const int p = _bundle_selected_pack_index();
     if (p < 0 || p >= bundle_project.packs.size()) { _set_status("Select a logical pack first."); return; }
-    String python, script, game, error;
-    if (!EDF6NativeModelLibrary::get_tools(python, script, game, error)) {
-        EditorNode::get_singleton()->show_warning(error);
-        return;
-    }
-    const String mode_py = script.get_base_dir().path_join("native_mode_config.py");
-    if (!FileAccess::exists(mode_py)) {
-        EditorNode::get_singleton()->show_warning("Missing native_mode_config.py in Native Tools.");
-        return;
-    }
-    int slot = bundle_mode_config_slot_edit ? bundle_mode_config_slot_edit->get_text().strip_edges().to_int() : 3;
-    if (slot <= 0) slot = 3;
-    const String cur_cfg = bundle_mode_config_source_edit ? bundle_mode_config_source_edit->get_text().strip_edges() : String();
-    List<String> args;
-    args.push_back(mode_py);
-    args.push_back("inspect");
-    args.push_back("--game-dir");
-    args.push_back(game);
-    if (!cur_cfg.is_empty() && FileAccess::exists(cur_cfg)) {
-        args.push_back("--config-path");
-        args.push_back(cur_cfg);
-    }
-    args.push_back("--slot");
-    args.push_back(itos(slot));
-    String out;
-    int code = -1;
-    if (EDF6ToolLog::execute(python, args, &out, &code, true) != OK || code != 0) {
-        EditorNode::get_singleton()->show_warning("Failed to inspect CONFIG.SGO:\n" + out);
-        return;
-    }
-    const int json_at = out.find("{");
-    const Variant parsed = json_at >= 0 ? JSON::parse_string(out.substr(json_at)) : Variant();
-    if (parsed.get_type() != Variant::DICTIONARY || String(Dictionary(parsed).get("status", "")) != "PASS") {
-        EditorNode::get_singleton()->show_warning("Invalid CONFIG.SGO inspect response:\n" + out);
-        return;
-    }
-    if (!bundle_mode_caps_dialog) {
-        bundle_mode_caps_dialog = memnew(ConfirmationDialog);
-        bundle_mode_caps_dialog->set_title("Mission List Settings (Weapon / Armor / Difficulty Caps)");
-        bundle_mode_caps_dialog->set_ok_button_text("Write Pack CONFIG.SGO");
+    if (!bundle_limits_dialog) {
+        bundle_limits_dialog = memnew(ConfirmationDialog);
+        bundle_limits_dialog->set_title("Weapon, Armor and Enemy Limits");
+        bundle_limits_dialog->set_ok_button_text("Save Limits");
+        bundle_limits_dialog->set_hide_on_ok(false); // a refused value keeps the window open
+        bundle_limits_dialog->add_button("Campaign Values", false, "campaign");
+        VBoxContainer *box = memnew(VBoxContainer);
+        bundle_limits_label = memnew(Label);
+        bundle_limits_label->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+        bundle_limits_label->set_custom_minimum_size(Size2(900 * EDSCALE, 0));
+        box->add_child(bundle_limits_label);
         GridContainer *grid = memnew(GridContainer);
-        grid->set_columns(9);
-        const char *headers[] = { "Difficulty", "Drop Min", "Drop Max", "Wpn Cap Min", "Wpn Cap Max", "Arm Cap Min", "Arm Cap Max", "HP Mult", "Atk Mult" };
-        for (int c = 0; c < 9; c++) {
-            Label *hl = memnew(Label);
-            hl->set_text(headers[c]);
-            grid->add_child(hl);
-        }
-        const char *dnames[] = { "Easy", "Normal", "Hard", "Hardest", "Inferno" };
-        bundle_mode_caps_spins.clear();
-        for (int r = 0; r < 5; r++) {
-            Label *dl = memnew(Label);
-            dl->set_text(dnames[r]);
-            grid->add_child(dl);
-            for (int c = 0; c < 8; c++) {
-                SpinBox *sb = memnew(SpinBox);
-                sb->set_custom_minimum_size(Size2(84, 0));
-                if (c == 4 || c == 5) {
-                    sb->set_min(0); sb->set_max(999999); sb->set_step(1);
-                } else if (c >= 6) {
-                    sb->set_min(0.1); sb->set_max(50.0); sb->set_step(0.01);
-                } else {
-                    sb->set_min(0.0); sb->set_max(10.0); sb->set_step(0.01);
-                }
-                grid->add_child(sb);
-                bundle_mode_caps_spins.push_back(sb);
+        grid->set_columns(1 + BUNDLE_LIMIT_COLUMNS);
+        const char *headers[2][1 + BUNDLE_LIMIT_COLUMNS] = {
+            { "", "Weapon drop level", "", "Online weapon limit", "", "Online armor limit", "", "Enemy HP", "Enemy attack" },
+            { "Difficulty", "first mission", "last mission", "first mission", "last mission", "first mission", "last mission", "", "" },
+        };
+        for (const auto &row : headers) {
+            for (const char *text : row) {
+                Label *label = memnew(Label);
+                label->set_text(text);
+                grid->add_child(label);
             }
         }
-        bundle_mode_caps_dialog->add_child(grid);
-        bundle_mode_caps_dialog->connect(SceneStringName(confirmed), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_mode_caps_confirmed));
-        EditorNode::get_singleton()->get_gui_base()->add_child(bundle_mode_caps_dialog);
+        const char *difficulties[] = { "Easy", "Normal", "Hard", "Hardest", "Inferno" };
+        const char *tips[] = {
+            "The highest level of weapons that drop. Offline and online.",
+            "The highest weapon level allowed in an online room. 0 in both boxes: no limit.",
+            "The most armor boxes that count in an online room. 0 in both boxes: no limit.",
+            "Compared with the base campaign. Offline and online.",
+        };
+        bundle_limits_spins.clear();
+        for (int r = 0; r < EDF6BundleProject::DIFFICULTY_COUNT; r++) {
+            Label *label = memnew(Label);
+            label->set_text(difficulties[r]);
+            grid->add_child(label);
+            for (int c = 0; c < BUNDLE_LIMIT_COLUMNS; c++) {
+                SpinBox *spin = memnew(SpinBox);
+                const bool percent = c >= 6;
+                spin->set_custom_minimum_size(Size2(96 * EDSCALE, 0));
+                spin->set_min(percent ? 1 : 0);
+                spin->set_max(percent ? 10000 : (c >= 4 ? 1000000 : 250));
+                spin->set_step(1);
+                if (percent) spin->set_suffix("%");
+                spin->set_tooltip_text(tips[MIN(c / 2, 3)]);
+                spin->set_accessibility_name(String(difficulties[r]) + " " + (percent ? String(headers[0][c + 1]) : String(headers[0][c / 2 * 2 + 1]) + ", " + headers[1][c + 1]));
+                grid->add_child(spin);
+                bundle_limits_spins.push_back(spin);
+            }
+        }
+        box->add_child(grid);
+        bundle_limits_dialog->add_child(box);
+        bundle_limits_dialog->connect(SceneStringName(confirmed), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_limits_confirmed));
+        bundle_limits_dialog->connect(SNAME("custom_action"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_limits_campaign_values));
+        EditorNode::get_singleton()->get_gui_base()->add_child(bundle_limits_dialog);
     }
-    const Array diffs = Dictionary(parsed).get("difficulties", Array());
-    for (int r = 0; r < MIN(5, diffs.size()); r++) {
-        const Dictionary d = diffs[r];
-        const int base = r * 8;
-        if (base + 7 >= bundle_mode_caps_spins.size()) break;
-        bundle_mode_caps_spins[base + 0]->set_value(double(d.get("drop_min", 0.0)));
-        bundle_mode_caps_spins[base + 1]->set_value(double(d.get("drop_max", 1.0)));
-        bundle_mode_caps_spins[base + 2]->set_value(double(d.get("weapon_cap_min", 0.1)));
-        bundle_mode_caps_spins[base + 3]->set_value(double(d.get("weapon_cap_max", 1.1)));
-        bundle_mode_caps_spins[base + 4]->set_value(double(d.get("armor_cap_min", 383)));
-        bundle_mode_caps_spins[base + 5]->set_value(double(d.get("armor_cap_max", 2286)));
-        bundle_mode_caps_spins[base + 6]->set_value(double(d.get("enemy_hp_mult", 1.0)));
-        bundle_mode_caps_spins[base + 7]->set_value(double(d.get("enemy_atk_mult", 1.0)));
+    const EDF6BundleProject::LogicalPack &pack = bundle_project.packs[p];
+    String text = "Pack: " + pack.name + ". The values go evenly from the first mission of the pack to the last one; a pack with one mission uses the first value. Players need Mod Platform 1.2.0; with an older one the pack plays with the campaign's values.";
+    if (!pack.mode_config_source_path.strip_edges().is_empty()) text += "\nThis pack uses a donor CONFIG.SGO now. Saving here removes it from the pack.";
+    bundle_limits_label->set_text(text);
+    _bundle_limits_campaign_values("campaign");
+    for (int r = 0; r < EDF6BundleProject::DIFFICULTY_COUNT; r++) {
+        const Dictionary row = pack.mode_limits.get(EDF6BundleProject::difficulty_name(r), Dictionary());
+        SpinBox *const *spins = bundle_limits_spins.ptr() + r * BUNDLE_LIMIT_COLUMNS;
+        for (int i = 0; i < 3; i++) {
+            const Array pair = row.get(BUNDLE_LIMIT_PAIRS[i], Array());
+            if (pair.size() != 2) continue;
+            spins[i * 2]->set_value(pair[0]);
+            spins[i * 2 + 1]->set_value(pair[1]);
+        }
+        for (int i = 0; i < 2; i++) if (row.has(BUNDLE_LIMIT_FACTORS[i])) spins[6 + i]->set_value(Math::round(double(row[BUNDLE_LIMIT_FACTORS[i]]) * 100.0));
     }
-    bundle_mode_caps_dialog->popup_centered();
+    bundle_limits_dialog->popup_centered();
 }
 
-void EDF6MissionStudioEditorPlugin::_bundle_mode_caps_confirmed() {
+void EDF6MissionStudioEditorPlugin::_bundle_limits_campaign_values(const String &p_action) {
+    if (p_action != "campaign") return;
+    for (int i = 0; i < bundle_limits_spins.size(); i++) bundle_limits_spins[i]->set_value(BUNDLE_CAMPAIGN_LIMITS[i / BUNDLE_LIMIT_COLUMNS][i % BUNDLE_LIMIT_COLUMNS]);
+}
+
+void EDF6MissionStudioEditorPlugin::_bundle_limits_confirmed() {
     const int p = _bundle_selected_pack_index();
-    if (!bundle_project_loaded || p < 0 || p >= bundle_project.packs.size()) return;
-    String python, script, game, error;
-    if (!EDF6NativeModelLibrary::get_tools(python, script, game, error)) {
-        EditorNode::get_singleton()->show_warning(error);
-        return;
+    if (!bundle_project_loaded || p < 0 || p >= bundle_project.packs.size()) { bundle_limits_dialog->hide(); return; }
+    Dictionary limits;
+    for (int r = 0; r < EDF6BundleProject::DIFFICULTY_COUNT; r++) {
+        int value[BUNDLE_LIMIT_COLUMNS];
+        for (int c = 0; c < BUNDLE_LIMIT_COLUMNS; c++) value[c] = int(bundle_limits_spins[r * BUNDLE_LIMIT_COLUMNS + c]->get_value());
+        const int *campaign = BUNDLE_CAMPAIGN_LIMITS[r];
+        Dictionary row;
+        for (int i = 0; i < 3; i++) {
+            if (value[i * 2] == campaign[i * 2] && value[i * 2 + 1] == campaign[i * 2 + 1]) continue;
+            Array pair;
+            pair.push_back(value[i * 2]);
+            pair.push_back(value[i * 2 + 1]);
+            row[BUNDLE_LIMIT_PAIRS[i]] = pair;
+        }
+        for (int i = 0; i < 2; i++) if (value[6 + i] != campaign[6 + i]) row[BUNDLE_LIMIT_FACTORS[i]] = value[6 + i] / 100.0;
+        if (!row.is_empty()) limits[EDF6BundleProject::difficulty_name(r)] = row;
     }
-    const String mode_py = script.get_base_dir().path_join("native_mode_config.py");
-    int slot = bundle_mode_config_slot_edit ? bundle_mode_config_slot_edit->get_text().strip_edges().to_int() : 3;
-    if (slot <= 0) slot = 3;
-    Array diffs;
-    for (int r = 0; r < 5; r++) {
-        const int base = r * 8;
-        if (base + 7 >= bundle_mode_caps_spins.size()) break;
-        Dictionary d;
-        d["index"] = r;
-        d["drop_min"] = bundle_mode_caps_spins[base + 0]->get_value();
-        d["drop_max"] = bundle_mode_caps_spins[base + 1]->get_value();
-        d["weapon_cap_min"] = bundle_mode_caps_spins[base + 2]->get_value();
-        d["weapon_cap_max"] = bundle_mode_caps_spins[base + 3]->get_value();
-        d["armor_cap_min"] = int(bundle_mode_caps_spins[base + 4]->get_value());
-        d["armor_cap_max"] = int(bundle_mode_caps_spins[base + 5]->get_value());
-        d["enemy_hp_mult"] = bundle_mode_caps_spins[base + 6]->get_value();
-        d["enemy_atk_mult"] = bundle_mode_caps_spins[base + 7]->get_value();
-        diffs.push_back(d);
-    }
-    Dictionary spec;
-    spec["difficulties"] = diffs;
-    const String spec_path = OS::get_singleton()->get_temp_path().path_join("edf6_mode_caps_spec.json");
-    {
-        Ref<FileAccess> f = FileAccess::open(spec_path, FileAccess::WRITE);
-        if (f.is_null()) return;
-        f->store_string(JSON::stringify(spec, "  "));
-    }
-    const String out_cfg = selected_bundle_project_path.get_base_dir().path_join(bundle_project.packs[p].id + "_CONFIG.SGO");
-    const String cur_cfg = bundle_mode_config_source_edit ? bundle_mode_config_source_edit->get_text().strip_edges() : String();
-    List<String> args;
-    args.push_back(mode_py);
-    args.push_back("write");
-    args.push_back("--game-dir");
-    args.push_back(game);
-    if (!cur_cfg.is_empty() && FileAccess::exists(cur_cfg)) {
-        args.push_back("--config-path");
-        args.push_back(cur_cfg);
-    }
-    args.push_back("--slot");
-    args.push_back(itos(slot));
-    args.push_back("--spec-json");
-    args.push_back(spec_path);
-    args.push_back("--out");
-    args.push_back(out_cfg);
-    String out;
-    int code = -1;
-    if (EDF6ToolLog::execute(python, args, &out, &code, true) != OK || code != 0) {
-        EditorNode::get_singleton()->show_warning("Failed to write CONFIG.SGO:\n" + out);
-        return;
-    }
-    if (bundle_mode_config_source_edit) bundle_mode_config_source_edit->set_text(out_cfg);
-    if (bundle_mode_config_slot_edit) bundle_mode_config_slot_edit->set_text(itos(slot));
-    _bundle_apply_settings();
-    _set_status("Saved pack mission caps to " + out_cfg.get_file() + " (slot " + itos(slot) + ").");
+    const String undo_before = EDF6BundleProject::to_json(bundle_project);
+    EDF6BundleProject::Project candidate = bundle_project;
+    EDF6BundleProject::LogicalPack &pack = candidate.packs.write[p];
+    pack.mode_limits = limits;
+    pack.mode_config_source_path = String();
+    pack.mode_config_source_slot = -1;
+    String err;
+    if (!EDF6BundleProject::save(selected_bundle_project_path, candidate, err)) { EditorNode::get_singleton()->show_warning("The limits were not saved.\n" + err); return; }
+    bundle_limits_dialog->hide();
+    bundle_project = candidate;
+    _bundle_refresh_tree();
+    _register_bundle_snapshot_undo("Edit Pack Limits", undo_before);
+    _set_status(limits.is_empty() ? String("Pack limits saved: the campaign's values.") : String("Pack limits saved. Publish the Bundle to use them in the game; they need Mod Platform 1.2.0."));
 }
 
 void EDF6MissionStudioEditorPlugin::_bundle_add_pack() {
@@ -26335,9 +26311,9 @@ void EDF6MissionStudioEditorPlugin::_notification(int p_what) {
             bundle_mode_config_source_edit = memnew(LineEdit); bundle_mode_config_source_edit->set_placeholder("Advanced donor CONFIG.SGO override (optional)"); bundle_mode_row->add_child(bundle_mode_config_source_edit);
             bundle_mode_config_slot_edit = memnew(LineEdit); bundle_mode_config_slot_edit->set_placeholder("advanced donor MP, e.g. 3"); bundle_mode_config_slot_edit->set_custom_minimum_size(Size2(120, 0)); bundle_mode_row->add_child(bundle_mode_config_slot_edit);
             Button *bundle_mode_browse = memnew(Button); bundle_mode_browse->set_text("Choose CONFIG.SGO..."); bundle_mode_browse->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_choose_mode_config)); bundle_mode_row->add_child(bundle_mode_browse);
-            Button *bundle_mode_caps_btn = memnew(Button); bundle_mode_caps_btn->set_text("Edit Mode Caps..."); bundle_mode_caps_btn->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_edit_mode_caps)); bundle_mode_row->add_child(bundle_mode_caps_btn);
+            Button *bundle_limits_btn = memnew(Button); bundle_limits_btn->set_text("Weapon / Armor / Enemy Limits..."); bundle_limits_btn->set_tooltip_text("Weapon drop levels, online weapon and armor limits, enemy HP and attack of the selected pack, for each difficulty."); bundle_limits_btn->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_edit_limits)); bundle_mode_row->add_child(bundle_limits_btn);
             product_root->add_child(bundle_mode_row);
-            Label *bundle_mode_hint = memnew(Label); bundle_mode_hint->set_text("Normal authored packs need no donor: runtime uses the user-owned base-game Scenario/MISSIONLIST template after the custom physical slot is allocated. Optional advanced override: choose a donor CONFIG.SGO and source slot only for imported/specialized pack semantics."); bundle_mode_hint->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART); product_root->add_child(bundle_mode_hint);
+            Label *bundle_mode_hint = memnew(Label); bundle_mode_hint->set_text("Normal authored packs need no donor: runtime uses the user-owned base-game Scenario/MISSIONLIST template after the custom physical slot is allocated. Optional advanced override: choose a donor CONFIG.SGO and source slot only for imported/specialized pack semantics. Every player then needs the donor mod's mission list in Mods\\MISSION, or the game does not start."); bundle_mode_hint->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART); product_root->add_child(bundle_mode_hint);
             Button *bundle_apply = memnew(Button); bundle_apply->set_text("Apply + Save Bundle/Pack Settings"); bundle_apply->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_apply_settings)); product_root->add_child(bundle_apply);
 
             HFlowContainer *bundle_edit_buttons = memnew(HFlowContainer);

@@ -30,8 +30,31 @@ Each **Logical Pack** in your Bundle becomes a selectable pack under **Select Ga
 4. Optionally, enter a multi-line description (up to 500 characters) in **Selected pack: game mode description (optional)**.
    - The game shows this text on the **Select Game Mode** screen across all languages, both offline and online (when left empty, the loader shows the default bundle name and pack ID).
    - Longer descriptions over 500 characters are rejected during validation.
-   - Older **Mod Platform 1.0.0** ignores this field and shows the default campaign description instead; **Mod Platform 1.1.0** is required.
+   - Older **Mod Platform 1.0.0** ignores this field and shows the default campaign description instead; **Mod Platform 1.1.0** or newer is required.
 5. Click **Apply + Save Bundle/Pack Settings**, then **Publish Bundle...** when ready.
+
+### Weapon, armor and enemy limits of a pack
+
+A pack uses the limits of the base campaign until you change them. To set your own:
+
+1. Select the pack in the Bundle tree.
+2. Under **Missions and packs**, expand **Bundle and Pack Settings (edit)** and click **Weapon / Armor / Enemy Limits...**.
+3. Change the values for each difficulty and click **Save Limits**. **Campaign Values** brings the campaign's numbers back.
+4. Click **Publish Bundle...** again.
+
+| Column | What it does | Where it works |
+| --- | --- | --- |
+| **Weapon drop level** | Highest level of weapons that drop | Offline and online |
+| **Online weapon limit** | Highest weapon level allowed | Online only |
+| **Online armor limit** | Most armor boxes that count | Online only |
+| **Enemy HP**, **Enemy attack** | Percent of the campaign's value for that difficulty | Offline and online |
+
+- The limits are for the whole pack. The first mission uses the **first mission** value, the last one the **last mission** value, and the missions between them go evenly from one to the other. A pack with one mission uses the first value.
+- For the same limit in every mission, enter the same number twice.
+- `0` in both boxes of a weapon or armor limit means no limit. Online, the game then lets players use everything they have.
+- A pack with its own limits shows **[own limits]** in the Bundle tree.
+- Every player needs **Mod Platform 1.2.0**. An older version ignores these limits and the pack plays with the campaign's.
+- The limits cannot be used together with a donor `CONFIG.SGO`. Saving limits removes the donor from the pack.
 
 ### Add, open, refresh, and reorder missions
 
@@ -75,7 +98,7 @@ Every **Map Copy** or custom map used by a mission in your Bundle must be regist
 
 ## Share your Bundle with other players
 
-Players who want to play your Bundle need **EDF6 Mod Platform 1.1.0** installed in their **EARTH DEFENSE FORCE 6** folder (see [01. Install and first start](01_install_and_first_start.md#install-mod-platform-110-once)).
+Players who want to play your Bundle need **EDF6 Mod Platform 1.2.0** installed in their **EARTH DEFENSE FORCE 6** folder (see [01. Install and first start](01_install_and_first_start.md#install-mod-platform-120-once)).
 
 1. Zip the published folder `<project>\output\MissionBundles\<bundle_id>\` (keep the `<bundle_id>` folder with `bundle.json` inside it).
 2. Players extract `<bundle_id>` into `<EDF6 game folder>\Mods\MissionBundles\<bundle_id>\` while the game is closed.

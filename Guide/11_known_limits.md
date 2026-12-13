@@ -18,8 +18,8 @@ This chapter lists features that are intentionally unsupported, editor-only, or 
 
 - **Two copies of the same game map in one pack**: you can include two copies of the same base map in one **pack** only as long as their unchanged shared files are identical. If two copies modify shared terrain files differently, put the second copy in its own pack—a separate Bundle is not needed.
 - **Per-tile paint limit**: each terrain tile supports up to **12 materials**.
-- **Mission thumbnails**: must be **DXT1 `.dds`** images sized **440 x 220** pixels, and require **Mod Platform 1.1.0**.
-- **Mode descriptions in game**: a pack's **Selected pack: game mode description (optional)** field supports one shared description (up to 500 characters) across all languages and both offline and online modes, and requires **Mod Platform 1.1.0**. If you leave it empty (or use **Mod Platform 1.0.0**), **Mod Platform** shows a fallback description instead (in **1.0.0**, the default campaign description).
+- **Mission thumbnails**: must be **DXT1 `.dds`** images sized **440 x 220** pixels, and require **Mod Platform 1.1.0** or newer.
+- **Mode descriptions in game**: a pack's **Selected pack: game mode description (optional)** field supports one shared description (up to 500 characters) across all languages and both offline and online modes, and requires **Mod Platform 1.1.0** or newer. If you leave it empty (or use **Mod Platform 1.0.0**), **Mod Platform** shows a fallback description instead (in **1.0.0**, the default campaign description).
 - **Custom own trees (`Own Tree...`)**: trees added via **Terrain Tools > Own Tree...** (up to 60,000 triangles, 40-character name, single object in meters with Y up and separate bark/leaf materials) do not sway in the wind yet and cannot be placed individually at exact coordinates like map props.
 - **Legacy `Expert Source` and `MISSION.AC` code editing**: raw `MISSION.AC` editing is for advanced users; visual mission tools cannot edit raw script text directly once a mission is switched to **Expert Source** until you discard the expert fork.
 
@@ -40,6 +40,7 @@ The main features in this guide were played in **EARTH DEFENSE FORCE 6**. These 
 
 - **Androids and routes**: small and medium androids never walk a route, big ones only with **Active** off. See [04. Missions](04_missions.md#routes-and-waypoints).
 - **Destructible objects in a Map Source** (**Enable Destructible**): this release has no textures for them, so the build stops with a message. Breakable objects of the game keep working in a **Map Copy**.
-- **Own weapon, armor and difficulty limits** (**Edit Mode Caps...** of a pack): the Bundle then needs the mission list of a `MissionPack03` mod in `Mods\MISSION`. Without that mod the game does not start while the Bundle is installed. Do not share such a Bundle, and clear the pack's `CONFIG.SGO` field to return to the normal limits.
+- **Own weapon, armor and enemy limits** are set for a whole pack, not for one mission, and need **Mod Platform 1.2.0**. An older version ignores them without a message, and the pack plays with the campaign's limits. They are not tested in the game yet. See [08. Bundles and sharing](08_bundles_and_sharing.md#weapon-armor-and-enemy-limits-of-a-pack).
+- **Donor `CONFIG.SGO` of a pack** (advanced settings): every player then needs the mission list of the mod the file comes from in `Mods\MISSION`. Without it the game does not start while the Bundle is installed. Use it only for your own tests.
 - **Rare shutdown crash (`0xC0000374`)**: closing the editor sometimes records this Windows error (cause unknown). Save before closing; no project was damaged by it so far.
 - **Maps made or expanded with an older beta** can have wrong ground collision. Make them again with this version. **Bundles with routes** must be published again.

@@ -15,7 +15,7 @@ This chapter walks you through unpacking **EDF6 Authoring Suite**, setting up yo
 ## Key terms used in this chapter
 
 - **Project**: A folder where you keep your maps, mission scenes, and build outputs. Keep it outside your game folder.
-- **Mod Platform 1.1.0**: The mod loader (**EDF6ML**) that loads custom missions, maps, thumbnails, multi-language mission texts, pack mode descriptions, and Bundles into **EARTH DEFENSE FORCE 6**. You copy its runtime files into the game folder once.
+- **Mod Platform 1.2.0**: The mod loader (**EDF6ML**) that loads custom missions, maps, thumbnails, multi-language mission texts, pack mode descriptions, and Bundles into **EARTH DEFENSE FORCE 6**. You copy its runtime files into the game folder once.
 - **Stage Test**: A temporary, reversible step that places your published **Bundle** into the game's `Mods` folder for testing, then restores your previous setup when you finish.
 
 ## Unpack and start the editor
@@ -70,9 +70,9 @@ Shared folders apply to every project you create, so you only set them once.
 
 ![Main editor window on first launch with Nothing open yet panel](images/01_first_launch_empty.png)
 
-## Install Mod Platform 1.1.0 once
+## Install Mod Platform 1.2.0 once
 
-To test missions in **EARTH DEFENSE FORCE 6** (including mission thumbnails, multi-language mission texts, and custom pack mode descriptions), the game needs **Mod Platform 1.1.0**. You only install it once.
+To test missions in **EARTH DEFENSE FORCE 6** (including mission thumbnails, multi-language mission texts, and custom pack mode descriptions), the game needs **Mod Platform 1.2.0**. You only install it once.
 
 > [!WARNING]
 > Close **EARTH DEFENSE FORCE 6** completely before copying files into the game folder. If you already use an older version of **Mod Platform** or other loader DLLs, back up your saves, your `Mods` folder, and these three files before replacing them: `winmm.dll`, `Mods\.edf6ml\EDF6MLCore.dll`, and `Mods\Plugins\Patcher.dll`. Also remove any standalone MPPP or HAKKEN runtime DLLs from your active mod setup before switching to **Mod Platform**. Do not delete `Mods\.edf6ml\state` — it stores the mode slots that keep your mission progress.
@@ -82,6 +82,6 @@ To test missions in **EARTH DEFENSE FORCE 6** (including mission thumbnails, mul
    You see `winmm.dll` and a `Mods` folder (containing `Mods\.edf6ml\EDF6MLCore.dll` and `Mods\Plugins\Patcher.dll`).
 3. Copy the **contents** of `ModPlatform\game_files` into your **EARTH DEFENSE FORCE 6** installation folder (so `winmm.dll` sits next to `EDF6.exe`, and `Mods` merges into the game's `Mods` folder).
 4. Start **EARTH DEFENSE FORCE 6** once to check that it launches normally, then close the game again.
-   The loader writes `EDF6ModLoader.log` in the game folder on startup, starting with the loader version (`1.1.0`).
+   The loader writes `EDF6ModLoader.log` in the game folder on startup, starting with the loader version (`1.2.0`).
 
 You are ready to explore the editor. Continue to [02. The editor window in five minutes](02_editor_window.md).

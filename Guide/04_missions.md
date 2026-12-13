@@ -98,8 +98,8 @@ Every mission starts at **Mission Start** (`Start Event Id` on **EDF6 Mission Pr
 Select **EDF6 Mission Project** at the top of the Scene tree, then check **Inspector** on the right:
 
 - **Titles and descriptions**: edit `Display Title` and `Display Description`.
-  Under **Mission Localization**, you can also enter `Title Ja` / `Description Ja`, `Title Kr` / `Description Kr`, `Title Cn` / `Description Cn`, and `Title Sc` / `Description Sc`, plus `Pack Title` variants under **MissionPack Localization** (requires **Mod Platform 1.1.0**). By contrast, a Mission Pack's display name and game mode description in **Bundle** mode have no per-language fields—the game shows one shared text across all languages.
-- **Mission Thumbnail**: under **Mission Thumbnail**, set `Thumbnail Source Path` to a `.dds` image (requires **Mod Platform 1.1.0**).
+  Under **Mission Localization**, you can also enter `Title Ja` / `Description Ja`, `Title Kr` / `Description Kr`, `Title Cn` / `Description Cn`, and `Title Sc` / `Description Sc`, plus `Pack Title` variants under **MissionPack Localization** (requires **Mod Platform 1.1.0** or newer). By contrast, a Mission Pack's display name and game mode description in **Bundle** mode have no per-language fields—the game shows one shared text across all languages.
+- **Mission Thumbnail**: under **Mission Thumbnail**, set `Thumbnail Source Path` to a `.dds` image (requires **Mod Platform 1.1.0** or newer).
   > [!IMPORTANT]
   > The thumbnail **must** be a **DXT1 `.dds`** file sized exactly **440 x 220** pixels. Other formats or sizes are rejected.
 - **Weather**: under **Deployment**, check `Weather`. A new mission picks a weather preset that the map actually has. Change it only to another preset supported by that map, or **Validate** and **Publish Bundle...** will refuse the mission.
