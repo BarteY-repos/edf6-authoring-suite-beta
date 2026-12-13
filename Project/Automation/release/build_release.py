@@ -78,10 +78,6 @@ TREE_SKIP = {"__pycache__", ".pytest_cache", ".git"}
 
 # Only files known to Git are shipped: a git-ignored file is local for a reason (for example
 # clean_p7_profile, "not cleared for redistribution"). The exceptions are named here one by one.
-LOCAL_TOOLS = (  # the owner's own FMB/CMPL codec, needed by every terrain edit
-    "Project/Automation/knowledge_integration/fmb_tools/cmpl_tool.py",
-    "Project/Automation/knowledge_integration/fmb_tools/fmb_tool.py",
-)
 # New Map, New Cave, Own Tree and Map Source builds start from this 85 KB scaffold. The owner cleared
 # it for releases on 2026-12-13. The textures and models of the same folder (RAB/*.bin) stay out.
 _SCAFFOLD = "Project/Source/Backend/edf6_map_tools/Backend/Backends/clean_p7_profile/Profile/"
@@ -106,7 +102,7 @@ def _git(*args: str) -> str:
 
 def tool_files() -> list[str]:
     """Repository paths of the files that go into tools/."""
-    out = [*LOCAL_TOOLS, *SCAFFOLD]
+    out = [*SCAFFOLD]
     for rel in _git("ls-files", "--", *TOOL_TREES).splitlines():
         folders, name = rel.lower().split("/")[:-1], rel.rsplit("/", 1)[-1]
         if rel in TOOL_KEEP or (name.endswith(TOOL_SUFFIXES) and not TOOL_SKIP_DIRS.intersection(folders)
@@ -254,7 +250,7 @@ NOTICES = (
     "- Voxel Tools for Godot by Marc Gilleron (MIT License), LICENSES/VoxelTools_LICENSE.md.\n"
     "- EDF6 Mod Platform (MIT License), ModPlatform/LICENSE; it contains a small part of\n"
     "  AUK233/EDF6ModPlugin (MIT License), ModPlatform/NOTICE.\n\n"
-    "Credits: the CMPL decompression in tools (cmpl_tool.py) follows BlueAmulet's published work on\n"
+    "Credits: the CMPL decompression in tools (cmpl_tool.py) follows BlueAmulet's published description of\n"
     "the format. The preview of terrain and lighting was checked against Ktaro's EDFModelUtility (MIT\n"
     "License). Community research by Ktaro and hajisensai helped to understand the game's formats.\n"
     "Thanks also to KittopiaCreator, FevGrave, SwordStrike, Novae, and everyone most likely forgotten here.\n\n"

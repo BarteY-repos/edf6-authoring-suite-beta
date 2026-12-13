@@ -36,7 +36,7 @@ The editor looks for `python` and `tools` next to its exe. To use this checkout 
 
 ## Files that are only in the zip
 
-Two tool scripts (`fmb_tools`) and five small files of an empty map scaffold (`clean_p7_profile`) are not in this repository. New maps, own trees and every terrain edit need them. Copy `tools\Project` of a release over the `Project` folder here.
+Five small files of an empty map scaffold (`clean_p7_profile`) are not in this repository. New maps, new caves and own trees need them. Copy `tools\Project` of a release over the `Project` folder here.
 
 ## Make a release
 

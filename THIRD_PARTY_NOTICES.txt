@@ -12,7 +12,7 @@ Full license texts are in the LICENSES folder.
 - EDF6 Mod Platform (MIT License), ModPlatform/LICENSE; it contains a small part of
   AUK233/EDF6ModPlugin (MIT License), ModPlatform/NOTICE.
 
-Credits: the CMPL decompression in tools (cmpl_tool.py) follows BlueAmulet's published work on
+Credits: the CMPL decompression in tools (cmpl_tool.py) follows BlueAmulet's published description of
 the format. The preview of terrain and lighting was checked against Ktaro's EDFModelUtility (MIT
 License). Community research by Ktaro and hajisensai helped to understand the game's formats.
 Thanks also to KittopiaCreator, FevGrave, SwordStrike, Novae, and everyone most likely forgotten here.

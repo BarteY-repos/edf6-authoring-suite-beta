@@ -4,5 +4,4 @@ __pycache__/
 PRE_CURRENT_EDITOR_CORE_BACKUP/
 release_paths.local.json
 # Files that only a release carries (see BUILD.md)
-Project/Automation/knowledge_integration/fmb_tools/
 Project/Source/Backend/edf6_map_tools/Backend/Backends/clean_p7_profile/
