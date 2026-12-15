@@ -61,6 +61,9 @@ def normalize_layout(layout: dict | None) -> dict:
     rough = float(doc.get("roughness_m", 0.0))
     if not 0.0 <= rough <= 4.0:
         raise CaveLayoutError("roughness_m must be between 0 and 4 metres")
+    waves = float(doc.get("waves_m", 0.0))
+    if not 0.0 <= waves <= 5.0:
+        raise CaveLayoutError("waves_m must be between 0 and 5 metres")
     halls = []
     for i, h in enumerate(doc.get("halls") or []):
         c, r = _vec(h.get("center"), 3, f"hall {i} center"), _vec(h.get("radius"), 2, f"hall {i} radius")
@@ -92,28 +95,30 @@ def normalize_layout(layout: dict | None) -> dict:
         if type(c.get("fill", False)) is not bool:
             raise CaveLayoutError(f"carve {i}: fill must be true or false")
         carves.append({"center": centre.tolist(), "radius": float(radius), "fill": c.get("fill", False)})
-    lo, hi = _bounds(halls, tunnels, carves)
+    lo, hi = _bounds(halls, tunnels, carves, waves)
     cells = np.ceil((hi - lo) / voxel).astype(int) + 1
     if int(np.prod(cells.astype(np.int64))) > 24_000_000:
         raise CaveLayoutError("cave is too large for this voxel size (more than 24M samples)")
     out = {"format": LAYOUT_FORMAT, "voxel_m": voxel, "roughness_m": rough, "seed": int(doc.get("seed", 0)),
            "halls": halls, "tunnels": tunnels}
+    if waves:  # a cave without waves keeps the layout it had before
+        out["waves_m"] = waves
     if carves:
         out["carves"] = carves
     return out
 
 
 GENERATED_LIMITS = {"halls": (1, 8), "hall_radius": (8.0, 120.0), "hall_height": (5.0, 60.0),
-                    "tunnel_radius": (2.5, 15.0), "roughness": (0.0, 3.0), "rocks": (1, MAX_ROCKS)}
+                    "tunnel_radius": (2.5, 15.0), "roughness": (0.0, 3.0), "waves": (0.0, 5.0), "rocks": (1, MAX_ROCKS)}
 
 
 def generate_layout(*, halls: int = 2, hall_radius: float = 28.0, hall_height: float = 13.0, tunnel_radius: float = 5.0,
-                    roughness: float = 0.8, seed: int = 503, rocks: int = 2) -> dict:
+                    roughness: float = 0.8, waves: float = 0.0, seed: int = 503, rocks: int = 2) -> dict:
     """A normalized layout from a few numbers (the New Map dialog): a chain of halls, each joined to the next by a
     tunnel that rises or falls at most 20 degrees; the same numbers always give the same cave. Hall `i` gets rock
     `i % rocks`, the tunnels rock 0. The voxel grows (1 m steps of 0.25) until the cave fits the sample limit."""
     values = {"halls": halls, "hall_radius": hall_radius, "hall_height": hall_height, "tunnel_radius": tunnel_radius,
-              "roughness": roughness, "rocks": rocks}
+              "roughness": roughness, "waves": waves, "rocks": rocks}
     for name, (lo, hi) in GENERATED_LIMITS.items():
         v = values[name]
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
@@ -147,7 +152,7 @@ def generate_layout(*, halls: int = 2, hall_radius: float = 28.0, hall_height: f
         hall_list.append({"center": center.tolist(), "radius": radius.tolist(), "height": height, "rock": i % int(rocks)})
     voxel = 1.0
     while True:
-        doc = {"format": LAYOUT_FORMAT, "voxel_m": voxel, "roughness_m": float(roughness), "seed": seed,
+        doc = {"format": LAYOUT_FORMAT, "voxel_m": voxel, "roughness_m": float(roughness), "waves_m": float(waves), "seed": seed,
                "halls": hall_list, "tunnels": tunnel_list}
         try:
             return normalize_layout(doc)
@@ -175,24 +180,27 @@ def rock_grid(layout: dict, cell_m: float = ROCK_CELL_M) -> dict | None:
     rock above rock (a passage over a hall) shares the weights of its column."""
     if rock_count(layout) == 1:
         return None
-    lo, hi = _bounds(layout["halls"], layout["tunnels"], layout.get("carves", ()))
+    lo, hi = _bounds(layout["halls"], layout["tunnels"], layout.get("carves", ()), layout.get("waves_m", 0.0))
     nx, nz = (int(math.ceil((hi[k] - lo[k]) / cell_m)) for k in (0, 2))
     xs, zs = lo[0] + cell_m * np.arange(nx + 1), lo[2] + cell_m * np.arange(nz + 1)
     gx, gz = np.meshgrid(xs, zs)
+    waves = 2.1 * layout.get("waves_m", 0.0)
     rock = np.zeros(gx.shape, np.int64)
     for t in layout["tunnels"]:
         a, b = np.array(t["from"])[[0, 2]], np.array(t["to"])[[0, 2]]
         d = b - a
         u = np.clip(((gx - a[0]) * d[0] + (gz - a[1]) * d[1]) / float(d @ d), 0.0, 1.0)
-        rock[np.hypot(gx - a[0] - u * d[0], gz - a[1] - u * d[1]) <= t["radius"] + ROCK_MARGIN_M] = t["rock"]
+        rock[np.hypot(gx - a[0] - u * d[0], gz - a[1] - u * d[1]) <= t["radius"] + min(0.3 * t["radius"], waves) + ROCK_MARGIN_M] = t["rock"]
     for h in layout["halls"]:
         (cx, _cy, cz), (rx, rz) = h["center"], h["radius"]
+        out = 1.0 + min(0.3, waves / min(rx, rz, h["height"]))
+        rx, rz = rx * out, rz * out
         rock[((gx - cx) / (rx + ROCK_MARGIN_M)) ** 2 + ((gz - cz) / (rz + ROCK_MARGIN_M)) ** 2 <= 1.0] = h["rock"]
     return {"origin_x": float(lo[0]), "origin_z": float(lo[2]), "divide_x": nx, "divide_z": nz, "cell_m": cell_m,
             "rows": [[{int(v): 1.0} for v in row] for row in rock.tolist()]}
 
 
-def _bounds(halls, tunnels, carves=()) -> tuple[np.ndarray, np.ndarray]:
+def _bounds(halls, tunnels, carves=(), waves=0.0) -> tuple[np.ndarray, np.ndarray]:
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
     for c in carves:  # only carved air widens the cave
         if not c["fill"]:
@@ -200,12 +208,14 @@ def _bounds(halls, tunnels, carves=()) -> tuple[np.ndarray, np.ndarray]:
             hi = np.maximum(hi, np.array(c["center"]) + c["radius"])
     for h in halls:
         c, (rx, rz), height = np.array(h["center"]), h["radius"], h["height"]
-        lo = np.minimum(lo, c - (rx, 0.0, rz))
-        hi = np.maximum(hi, c + (rx, height, rz))
+        out = 1.0 + min(0.3, 2.1 * waves / min(rx, rz, height))  # as far as the folds push the dome out
+        lo = np.minimum(lo, c - (rx * out, 0.0, rz * out))
+        hi = np.maximum(hi, c + (rx * out, height * out, rz * out))
     for t in tunnels:
         for p in (np.array(t["from"]), np.array(t["to"])):
-            lo = np.minimum(lo, p - t["radius"])
-            hi = np.maximum(hi, p + (t["radius"], 2.0 * t["radius"], t["radius"]))
+            out = t["radius"] + min(0.3 * t["radius"], 2.1 * waves)
+            lo = np.minimum(lo, p - out)
+            hi = np.maximum(hi, p + (out, t["radius"] + out, out))
     return lo - 6.0, hi + 6.0
 
 
@@ -232,13 +242,20 @@ def air_distance(points: np.ndarray, layout: dict) -> np.ndarray:
     p = np.asarray(points, np.float64)
     rough = layout["roughness_m"]
     bumps = rough * (0.65 * _noise(p, layout["seed"], 7.0) + 0.35 * _noise(p, layout["seed"] + 1, 2.5)) if rough else 0.0
+    waves = layout.get("waves_m", 0.0)
+    # Folds of the game's caves (IG_CAVE501: 0.75 m over 12 m of wall, 2.4 m over 30 m); `size` keeps a passage open.
+    folds = waves * (1.5 * _noise(p, layout["seed"] + 2, 18.0) + 0.6 * _noise(p, layout["seed"] + 3, 8.0)) if waves else None
+
+    def wavy(size: float):
+        return bumps if folds is None else bumps + np.clip(folds, -0.3 * size, 0.3 * size)
+
     d = np.full(len(p), np.inf)
     for h in layout["halls"]:
         c, (rx, rz), height = np.array(h["center"]), h["radius"], h["height"]
         # Half-ellipsoid dome on a flat floor at the hall center height.
         r = np.array([rx, height, rz])
         k = np.linalg.norm((p - c) / r, axis=1)
-        dome = (k - 1.0) * min(rx, rz, height) + bumps
+        dome = (k - 1.0) * min(rx, rz, height) + wavy(min(rx, rz, height))
         d = np.minimum(d, np.maximum(dome, c[1] - p[:, 1]))
     for t in layout["tunnels"]:
         a, b, radius = np.array(t["from"]), np.array(t["to"]), t["radius"]
@@ -246,7 +263,7 @@ def air_distance(points: np.ndarray, layout: dict) -> np.ndarray:
         ab = b - a
         s = np.clip(((p - a - lift) @ ab) / (ab @ ab), 0.0, 1.0)
         axis = a + lift + s[:, None] * ab
-        tube = np.linalg.norm(p - axis, axis=1) - radius + bumps
+        tube = np.linalg.norm(p - axis, axis=1) - radius + wavy(radius)
         floor = a[1] + s * ab[1]
         d = np.minimum(d, np.maximum(tube, floor - p[:, 1]))
     for c in layout.get("carves", ()):  # the rock brush, in order: carve adds air, fill adds rock
@@ -424,7 +441,7 @@ def build_cave_mesh(layout: dict | None = None) -> tuple[np.ndarray, np.ndarray,
     """(vertices, faces, report) of a normalized layout; faces look into the cave."""
     doc = normalize_layout(layout)
     step = doc["voxel_m"]
-    lo, hi = _bounds(doc["halls"], doc["tunnels"], doc.get("carves", ()))
+    lo, hi = _bounds(doc["halls"], doc["tunnels"], doc.get("carves", ()), doc.get("waves_m", 0.0))
     lo = lo - GRID_SHIFT * step  # floors never fall exactly on a sample (a zero there makes vertices meet)
     shape = np.ceil((hi - lo) / step).astype(int) + 1
     axes = [lo[i] + step * np.arange(shape[i]) for i in range(3)]

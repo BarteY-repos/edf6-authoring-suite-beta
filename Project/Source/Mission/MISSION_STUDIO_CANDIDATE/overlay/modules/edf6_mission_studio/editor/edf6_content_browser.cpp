@@ -1,4 +1,5 @@
 #include "edf6_content_browser.h"
+#include "edf6_favorites.h"
 #include "edf6_tool_log.h"
 #include "../core/edf6_native_map_preview.h"
 #include "core/config/project_settings.h"
@@ -99,6 +100,8 @@ EDF6ContentBrowser::EDF6ContentBrowser() {
     tiles->set_custom_minimum_size(Size2(0, 200));
     tiles->connect(SNAME("item_selected"), callable_mp(this, &EDF6ContentBrowser::_tile_selected));
     tiles->connect(SNAME("item_activated"), callable_mp(this, &EDF6ContentBrowser::_tile_activated));
+    tiles->set_meta("edf6_models", true);
+    EDF6Favorites::attach(map_box, tiles, search_edit);
     map_box->add_child(tiles);
     HBoxContainer *place_bar = memnew(HBoxContainer);
     library_bar = place_bar;
@@ -214,6 +217,7 @@ void EDF6ContentBrowser::_rebuild_library() {
         const Dictionary model = library[i];
         const Array maps = model.get("maps", Array());
         String text = model.get("name", String());
+        if (!EDF6Favorites::visible(tiles, "model/" + text.get_basename().to_lower())) continue;
         bool match = true;
         for (const String &word : words) {
             bool hit = text.to_lower().contains(word);
@@ -551,6 +555,7 @@ void EDF6ContentBrowser::_rebuild_tiles() {
     int shown = 0;
     for (int i = 0; i < models.size(); i++) {
         const ModelEntry &entry = models[i];
+        if (!EDF6Favorites::visible(tiles, "model/" + entry.stem.to_lower())) continue;
         if (!needle.is_empty() && !entry.stem.to_lower().contains(needle)) continue;
         const int item = tiles->add_item(entry.stem, entry.thumbnail);
         tiles->set_item_metadata(item, entry.stem);

@@ -22,6 +22,7 @@ class Object;
 class FileDialog;
 class GraphEdit;
 class ItemList;
+class Window;
 class Label;
 class OptionButton;
 class Tree;
@@ -50,6 +51,8 @@ class EDF6MissionMapObjectReference3D;
 
 class EDF6MissionStudioEditorPlugin : public EditorPlugin {
     GDCLASS(EDF6MissionStudioEditorPlugin, EditorPlugin);
+    friend class EDF6ProjectTools;
+    friend class EDF6SoundTools;
 
     struct CatalogArchive {
         String label;
@@ -77,6 +80,10 @@ class EDF6MissionStudioEditorPlugin : public EditorPlugin {
     // local shipping MISSION.AC files. Subtitle/speaker-name enrichment remains
     // fail-closed until the owning EDF6 local table format is independently proven.
     struct MissionDialogueUsageItem {
+        String source_context;
+        String captions;
+        String search_text;
+        String preview;
         String key;
         String domain; // voice | dialog
         String call_kinds;
@@ -799,6 +806,7 @@ class EDF6MissionStudioEditorPlugin : public EditorPlugin {
     Label *mission_dialogue_detail_label = nullptr;
     Button *mission_dialogue_apply_button = nullptr;
     Vector<MissionDialogueUsageItem> mission_dialogue_items;
+    HashMap<String, String> mission_voice_lines[5]; // voice key -> "speaker  |  text"; EN, JA, CN, SC, KR
     Vector<int> mission_dialogue_visible_indices;
     int mission_dialogue_scanned_missions = 0;
     int mission_dialogue_parse_failures = 0;
@@ -931,6 +939,12 @@ class EDF6MissionStudioEditorPlugin : public EditorPlugin {
     String _mission_recovery_snapshot_path(EDF6MissionProject3D *p_project) const;
     String _mission_recovery_manifest_path(EDF6MissionProject3D *p_project) const;
     bool _mission_recovery_write(bool p_manual, String &r_error);
+    bool _archive_mission_scene(Node *p_root, const String &p_reason, String &r_error, const String &p_snapshot = String());
+    void _checkpoint_mission(Node *p_root, const String &p_reason);
+    void _show_mission_history();
+    void _restore_history(ItemList *p_list);
+    void _show_mission_batch();
+    void _apply_mission_batch(Array p_ids, bool p_events, OptionButton *p_mode, SpinBox *p_value);
     void _mission_recovery_tick();
     void _mission_recovery_snapshot_now();
     void _mission_recovery_export_copy();
@@ -998,6 +1012,8 @@ class EDF6MissionStudioEditorPlugin : public EditorPlugin {
     void _assign_selected_asset_secondary();
     void _add_selected_asset_to_mission();
     void _find_selected_asset_references();
+    void _show_mission_analysis();
+    void _analysis_select(int p_index, ItemList *p_list, Window *p_window);
     void _refresh_mission_dialogue_catalog();
     void _refresh_mission_dialogue_view(const String &p_filter = String());
     void _mission_dialogue_filter_changed(const String &p_text);
@@ -1007,6 +1023,10 @@ class EDF6MissionStudioEditorPlugin : public EditorPlugin {
     void _apply_custom_dialogue_key();
     void _apply_dialogue_key_value(const String &p_key, const String &p_domain);
     void _find_selected_dialogue_key_references();
+    void _add_sound_buttons(Control *p_row, bool p_audio);
+    void _play_selected_sound(bool p_audio);
+    void _play_sound(const String &p_domain, const String &p_key);
+    void _stop_sound();
     void _refresh_mission_audio_catalog();
     void _refresh_mission_audio_view(const String &p_filter = String());
     void _mission_audio_filter_changed(const String &p_text);
@@ -1375,6 +1395,7 @@ protected:
 
 public:
     static EDF6MissionStudioEditorPlugin *active;
+    Dictionary studio_preview_unit(const String &p_path);
     // A point of the map's own map.rmpa; without a name the player's start.
     static bool _studio_mac_spawn(const String &p_mac_path, const String &p_name, Vector3 &r_pos, Vector3 &r_direction);
     static void _studio_add_map_support(EDF6MissionProject3D *p_mission, Node *p_scene_root, const String &p_mac_path);
@@ -1384,6 +1405,7 @@ public:
     void report_native_build_problems(const Array &p_rows);
     // GUI refactor Stage 2: entry point for EDF6StudioInspectorActionsPlugin.
     void studio_inspector_action(const String &p_action, ObjectID p_target);
+    static String action_sound(const Object *p_action, String &r_key);
     bool open_native_map(const String &p_mac_path, const String &p_rab_path, const PackedStringArray &p_fmb_paths = PackedStringArray(), bool p_create_descriptor = true, Node *p_existing_descriptor = nullptr);
     bool reload_map(const String &p_family, const String &p_mac_path, const String &p_rab_path, const String &p_fmb_path);
     static void clear_view_of_ground(ObjectID p_camera);

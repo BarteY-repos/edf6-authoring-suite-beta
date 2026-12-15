@@ -1,4 +1,5 @@
 #include "edf6_bundle_project.h"
+#include "edf6_bundle_plugin.h"
 #include "edf6_native_package_policy.h"
 #include "core/templates/hash_map.h"
 
@@ -504,6 +505,10 @@ String EDF6BundleProject::to_json(const Project &p_project) {
     Dictionary root; root["schema"] = schema_name(); root["format"] = 1; root["id"] = p_project.id; root["name"] = p_project.name; root["version"] = p_project.version; root["author"] = p_project.author;
     Array packs; for (int i = 0; i < p_project.packs.size(); i++) packs.push_back(_bundle_pack_dict(p_project.packs[i])); root["packs"] = packs;
     Array assets; for (int i = 0; i < p_project.assets.size(); i++) assets.push_back(_bundle_asset_dict(p_project.assets[i])); root["assets"] = assets;
+    if (!p_project.plugins.is_empty()) {
+        Array plugins; for (const String &source : p_project.plugins) { Dictionary plugin; plugin["source_path"] = source; plugins.push_back(plugin); }
+        root["plugins"] = plugins;
+    }
     Dictionary policy; Array precedence; precedence.push_back("pack_override"); precedence.push_back("bundle_override"); precedence.push_back("global_mods"); precedence.push_back("vanilla"); policy["resource_precedence"] = precedence; policy["physical_missionpack_identity"] = "runtime_only"; root["runtime_policy"] = policy;
     return JSON::stringify(root, "  ", false, true);
 }
@@ -623,6 +628,16 @@ bool EDF6BundleProject::load(const String &p_path, Project &r_project, String &r
             if (!require_string(ad, "id", ar.id) || !require_string(ad, "runtime_path", ar.runtime_path) || !require_string(ad, "source_path", ar.source_path, false, "") || !require_string(ad, "distribution", distribution) || !require_string(ad, "pack_id", ar.pack_id, false, "") || !require_bool(ad, "required", ar.required, false, true)) return false;
             if (!parse_distribution(distribution, ar.distribution)) { r_parse_error = "Unknown asset distribution for " + ar.id; return false; }
             p.assets.push_back(ar);
+        }
+        if (d.has("plugins")) {
+            Array plugins;
+            if (!require_array(d, "plugins", plugins)) return false;
+            for (int i = 0; i < plugins.size(); i++) {
+                if (plugins[i].get_type() != Variant::DICTIONARY) { r_parse_error = "Plugin entry is not an object."; return false; }
+                String source;
+                if (!require_string(plugins[i], "source_path", source)) return false;
+                p.plugins.push_back(source);
+            }
         }
         if (!validate(p, r_parse_error, false, false)) return false;
         r_loaded = p;
@@ -781,6 +796,16 @@ bool EDF6BundleProject::validate(const Project &p, String &r_error, bool p_requi
     if (mode_config_pack_count != 0 && mode_config_pack_count != p.packs.size()) {
         r_error = "Advanced donor override is all-or-none: every logical pack must declare mode_config_source when any pack does.";
         return false;
+    }
+    if (p.plugins.size() > EDF6BundlePlugin::MAX_PLUGINS) { r_error = "Mod Platform takes at most 64 plugins in one Bundle."; return false; }
+    HashSet<String> plugin_names;
+    for (const String &source : p.plugins) {
+        const String name = source.get_file();
+        if (name.get_extension().to_lower() != "dll" || !_bundle_valid_runtime_path("plugins/" + name)) { r_error = "A plugin must be a DLL file: " + source; return false; }
+        if (plugin_names.has(name.to_lower())) { r_error = "Two plugins of the Bundle have one file name: " + name; return false; }
+        plugin_names.insert(name.to_lower());
+        EDF6BundlePlugin::Info info;
+        if (p_require_sources && !EDF6BundlePlugin::inspect(source, info, r_error)) return false;
     }
     HashSet<String> asset_ids;
     HashMap<String, int> scoped_runtime_paths;
@@ -1172,6 +1197,9 @@ static bool _bundle_source_output_disjoint(const EDF6BundleProject::Project &p_p
     for (const EDF6BundleProject::AssetRef &asset : p_project.assets) {
         if (!protect(asset.source_path, "asset/dependency " + asset.id)) return false;
     }
+    for (const String &source : p_project.plugins) {
+        if (!protect(source, "plugin " + source.get_file())) return false;
+    }
     for (const EDF6BundleProject::LogicalPack &pack : p_project.packs) {
         if (!protect(pack.mode_config_source_path, "pack " + pack.id + " CONFIG")) return false;
         for (const EDF6BundleProject::MissionRef &ref : pack.missions) {
@@ -1286,15 +1314,13 @@ static EDF6BundleProject::BuildSummary _bundle_build(const EDF6BundleProject::Pr
         const EDF6BundleProject::AssetRef &asset = p.assets[a]; published_assets.push_back(_bundle_published_asset(asset));
         if (asset.distribution == EDF6BundleProject::ASSET_GLOBAL_DEPENDENCY) continue;
         const String rel_runtime = asset.runtime_path.trim_prefix("app:/").trim_prefix("/").replace("\\", "/");
-        String target = root;
-        if (asset.distribution == EDF6BundleProject::ASSET_PACK_OVERRIDE) target = target.path_join(_bundle_safe_component(asset.pack_id));
-        target = target.path_join("override").path_join(rel_runtime);
+        // Files of the whole Bundle are written once, to "shared". Every Mod Platform gives them to the missions of this
+        // Bundle, and keeps one that stands for a file of the game or of another mod out of other missions. An "override"
+        // of the Bundle would not do alone: Mod Platform 1.0.0 finds it only when the game already names the mission pack.
+        const bool for_pack = asset.distribution == EDF6BundleProject::ASSET_PACK_OVERRIDE;
+        const String target = root.path_join(for_pack ? _bundle_safe_component(asset.pack_id).path_join("override") : String("shared")).path_join(rel_runtime);
         if (!_bundle_copy_tree(asset.source_path, target, err, 0, copied_source_entries)) { result.error = err; return result; }
-        if (asset.distribution == EDF6BundleProject::ASSET_BUNDLE_OVERRIDE) {
-            const String shared_target = root.path_join("shared").path_join(rel_runtime);
-            if (!_bundle_copy_tree(asset.source_path, shared_target, err, 0, copied_source_entries)) { result.error = err; return result; }
-            wrote_shared_resources = true;
-        }
+        wrote_shared_resources = wrote_shared_resources || !for_pack;
     }
 
     int mission_count = 0;
@@ -1488,13 +1514,12 @@ static EDF6BundleProject::BuildSummary _bundle_build(const EDF6BundleProject::Pr
     }
 
     Dictionary bundle; bundle["schema"] = "EDF6_MISSION_BUNDLE_V1"; bundle["format"] = "edf6-mission-bundle-v1"; bundle["id"] = p.id; bundle["name"] = p.name; bundle["version"] = p.version; bundle["author"] = p.author; bundle["packs"] = published_packs;
-    Array dependencies; bool has_bundle_override = false;
+    Array dependencies;
     for (int i = 0; i < p.assets.size(); i++) {
         const EDF6BundleProject::AssetRef &a = p.assets[i];
         if (a.distribution == EDF6BundleProject::ASSET_GLOBAL_DEPENDENCY) { Dictionary dep; dep["id"] = a.id; dep["scope"] = "global"; dep["path"] = a.runtime_path.trim_prefix("app:/").trim_prefix("/").replace("\\", "/"); dep["required"] = a.required; dependencies.push_back(dep); }
-        else if (a.distribution == EDF6BundleProject::ASSET_BUNDLE_OVERRIDE) has_bundle_override = true;
     }
-    bundle["dependencies"] = dependencies; if (has_bundle_override) bundle["override"] = "override"; bundle["authoring_assets"] = published_assets;
+    bundle["dependencies"] = dependencies; bundle["authoring_assets"] = published_assets;
     if (wrote_shared_resources) {
         const String shared_id = _bundle_safe_component(p.id) + ".shared";
         Dictionary shared_mod;
@@ -1513,12 +1538,30 @@ static EDF6BundleProject::BuildSummary _bundle_build(const EDF6BundleProject::Pr
         bundle["embedded_packages"] = embedded_packages;
     }
     Dictionary policy; Array precedence; precedence.push_back("pack_override"); precedence.push_back("bundle_override"); precedence.push_back("global_mods"); precedence.push_back("vanilla"); policy["resource_precedence"] = precedence; policy["logical_pack_identity"] = "stable"; policy["physical_missionpack_assignment"] = "runtime_materializer_only"; bundle["runtime_policy"] = policy;
+    String plugin_text;
+    if (!p.plugins.is_empty()) {
+        Array plugins;
+        for (const String &source : p.plugins) {
+            const String path = "plugins/" + source.get_file();
+            const String target = root.path_join(path);
+            EDF6BundlePlugin::Info info;
+            // Checksum and checks of the copy: the author may build the DLL again at any moment.
+            if (!_bundle_copy_file(source, target, err) || !EDF6BundlePlugin::inspect(target, info, err)) { result.error = err; return result; }
+            const String sha = FileAccess::get_sha256(target);
+            if (sha.length() != 64) { result.error = "Cannot read the plugin: " + target; return result; }
+            Dictionary plugin; plugin["path"] = path; plugin["sha256"] = sha; plugin["required"] = true; plugins.push_back(plugin);
+            plugin_text += "  " + path + "\n    SHA-256 " + sha + "\n";
+        }
+        bundle["runtime_plugins"] = plugins;
+        plugin_text = "\nTHIS BUNDLE RUNS PROGRAM CODE\nMod Platform loads these DLLs into the game every time it starts with this Bundle installed, also when you play other missions. Install the Bundle only if you trust its author.\n" + plugin_text;
+    }
     if (!_bundle_write_text(root.path_join("bundle.json"), JSON::stringify(bundle, "  ", false, true), err)) { result.error = err; return result; }
     String readme = "EDF6 Mission Studio Bundle Project V1\n\nThis directory is a logical Mission Bundle. Logical pack ids are canonical. MissionPackXX numbering is intentionally absent and belongs to runtime/development materialization only.\nResource precedence: pack override > bundle override > global Mods > vanilla.\nNormal authored packs publish mode_template=vanilla_by_parity: EDF6 Mod Platform derives the registration/LIST/TXT template read-only from the user's vanilla EDF6 installation after the physical slot is allocated. An explicit mode_config remains an advanced donor override and is copied only when the author configured it.\n";
+    readme += plugin_text;
     if (!_bundle_write_text(root.path_join("README.txt"), readme, err)) { result.error = err; return result; }
     int mode_config_packs = 0; for (int pi = 0; pi < p.packs.size(); pi++) if (!p.packs[pi].mode_config_source_path.strip_edges().is_empty()) mode_config_packs++;
     const int vanilla_template_packs = p.packs.size() - mode_config_packs;
-    Dictionary report; report["schema"] = "EDF6_MISSION_STUDIO_R35_BUNDLE_BUILD_V1"; report["status"] = vanilla_template_packs == p.packs.size() ? "PASS_OFFLINE_BUILD__VANILLA_TEMPLATE_BUNDLE_READY_RUNTIME_PENDING" : "PASS_OFFLINE_BUILD__CONFIGLESS_BUNDLE_READY_RUNTIME_PENDING"; report["published_layout"] = p_published; report["bundle_id"] = p.id; report["logical_packs"] = p.packs.size(); report["built_missions"] = mission_count; report["assets"] = p.assets.size(); report["mode_config_packs"] = mode_config_packs; report["vanilla_template_packs"] = vanilla_template_packs; report["physical_missionpack_identity"] = "ABSENT_BY_DESIGN";
+    Dictionary report; report["schema"] = "EDF6_MISSION_STUDIO_R35_BUNDLE_BUILD_V1"; report["status"] = vanilla_template_packs == p.packs.size() ? "PASS_OFFLINE_BUILD__VANILLA_TEMPLATE_BUNDLE_READY_RUNTIME_PENDING" : "PASS_OFFLINE_BUILD__CONFIGLESS_BUNDLE_READY_RUNTIME_PENDING"; report["published_layout"] = p_published; report["bundle_id"] = p.id; report["logical_packs"] = p.packs.size(); report["built_missions"] = mission_count; report["assets"] = p.assets.size(); report["plugins"] = p.plugins.size(); report["mode_config_packs"] = mode_config_packs; report["vanilla_template_packs"] = vanilla_template_packs; report["physical_missionpack_identity"] = "ABSENT_BY_DESIGN";
     if (!_bundle_write_text(root.path_join("BUILD_REPORT.json"), JSON::stringify(report, "  ", false, true), err)) { result.error = err; return result; }
 
     const bool had_final = FileAccess::exists(final_root) || DirAccess::dir_exists_absolute(final_root);

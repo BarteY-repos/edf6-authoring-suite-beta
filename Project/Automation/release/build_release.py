@@ -276,6 +276,9 @@ Before the first start
   map you open (its files are kept in your Projects folder) and about as much
   again for each copy of it you build.
 
+Project compatibility: treat Beta 0.8 and 0.9 projects as incompatible.
+Keep 0.8 for old projects. Start a new project in 0.9. Migration is unsupported.
+
 User guide: Guide\00_README.md (any text editor or Markdown viewer).
 
 First start

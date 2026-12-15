@@ -4,7 +4,11 @@
 
 #include "editor/plugins/editor_plugin.h"
 
+class CheckBox;
+class HSlider;
+class OptionButton;
 class PopupMenu;
+class PopupPanel;
 class Button;
 class Control;
 class Label;
@@ -12,6 +16,8 @@ class FileDialog;
 class ConfirmationDialog;
 class LineEdit;
 class MenuButton;
+class OptionButton;
+class VBoxContainer;
 class EDF6NativeMapContext3D;
 
 // Opt-in viewport picker for transient native MAPB preview geometry. Kept
@@ -49,6 +55,16 @@ class EDF6NativeMapSelectionPlugin : public EditorPlugin {
     String pending_dds_lod_path;
     // NB-2: Build Native Map Copy (fork) job state.
     Button *build_copy_button = nullptr;
+    Button *light_button = nullptr;
+    PopupPanel *light_panel = nullptr;
+    OptionButton *light_option = nullptr;
+    CheckBox *light_fog = nullptr;
+    HSlider *light_brightness = nullptr;
+    Label *light_note = nullptr;
+    void _make_light_button(Control *p_bar);
+    void _show_light_panel();
+    void _sync_light_panel();
+    void _light_changed();
     Button *edit_map_button = nullptr;
     Vector2 editable_press_position;
     bool editable_press_tracking = false;
@@ -72,8 +88,31 @@ class EDF6NativeMapSelectionPlugin : public EditorPlugin {
 public:
     static EDF6NativeMapSelectionPlugin *get_singleton() { return singleton; }
     void begin_edit_map();
+    void open_weather_profiles();
     String select_editable_by_ray(const Vector3 &p_origin, const Vector3 &p_direction);
 private:
+    ObjectID weather_root;
+    ConfirmationDialog *weather_dialog = nullptr;
+    LineEdit *weather_name = nullptr;
+    Label *weather_status = nullptr;
+    OptionButton *weather_source = nullptr;
+    VBoxContainer *weather_rows = nullptr;
+    void _weather_selected(int index);
+    bool weather_editor = false;
+    Button *weather_map_tab = nullptr;
+    Button *weather_editor_tab = nullptr;
+    Button *weather_copy = nullptr;
+    Button *weather_reset = nullptr;
+    VBoxContainer *weather_light = nullptr;
+    Dictionary weather_drafts[2];
+    void _weather_mode(bool editor, bool copy);
+    bool weather_testing = false;
+    Dictionary _weather_changes();
+    void _weather_closed();
+    void _weather_apply(Node *root, const Dictionary &state);
+    void _weather_save();
+    void _weather_original(const StringName &action);
+    void _weather_commit(const Dictionary &state);
     void _fork_confirmed();
     void _fork_report(const String &p_title, const String &p_text, const String &p_copy_dir = String());
     static void _open_tool_log();

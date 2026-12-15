@@ -20,6 +20,8 @@
 #include "editor/edf6_open_map_dialog.h"
 #include "editor/edf6_terrain_material_dialog.h"
 #include "editor/edf6_project_start.h"
+#include "editor/edf6_project_tools.h"
+#include "editor/edf6_sound_tools.h"
 #include "editor/plugins/editor_plugin.h"
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
@@ -109,6 +111,8 @@ void initialize_edf6_mission_studio_module(ModuleInitializationLevel p_level) {
         EditorPlugins::add_by_type<EDF6NativeMaterialEditor>();
         EditorPlugins::add_by_type<EDF6NativeModelLibrary>();
         ClassDB::register_internal_class<EDF6FoldersDialog>();
+        ClassDB::register_internal_class<EDF6ProjectTools>();
+        ClassDB::register_internal_class<EDF6SoundTools>();
         ClassDB::register_internal_class<EDF6OpenMapDialog>();
         ClassDB::register_internal_class<EDF6TerrainMaterialDialog>();
         ClassDB::register_internal_class<EDF6NewMapDialog>();

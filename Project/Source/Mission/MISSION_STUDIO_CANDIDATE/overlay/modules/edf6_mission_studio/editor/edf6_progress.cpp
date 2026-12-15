@@ -9,6 +9,7 @@
 #include "core/os/thread.h"
 #include "core/templates/safe_refcount.h"
 #include "editor/editor_node.h"
+#include "editor/gui/progress_dialog.h"
 #include "servers/rendering/rendering_server.h"
 
 #include <thread>
@@ -48,6 +49,12 @@ Scope::~Scope() {
         edf6_progress_hook = nullptr;
         memdelete(window);
         window = nullptr;
+        // Godot moves its only progress dialog into the front window and leaves it there.
+        // A window that deletes itself would take it along, and the next save would crash.
+        ProgressDialog *dialog = ProgressDialog::get_singleton();
+        if (dialog && !dialog->is_visible() && dialog->get_parent() && dialog->get_parent() != EditorNode::get_singleton()) {
+            dialog->reparent(EditorNode::get_singleton());
+        }
     }
 }
 

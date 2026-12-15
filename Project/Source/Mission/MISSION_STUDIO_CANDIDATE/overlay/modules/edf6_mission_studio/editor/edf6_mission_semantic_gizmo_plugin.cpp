@@ -1,5 +1,7 @@
 #include "edf6_mission_semantic_gizmo_plugin.h"
 #include "edf6_tool_log.h"
+#include "edf6_unit_preview.h"
+#include "edf6_folders.h"
 
 #include "../mission/edf6_mission_authoring_nodes.h"
 #include "../map/edf6_map_authoring_nodes.h"
@@ -888,13 +890,98 @@ void EDF6MissionSemanticGizmoPlugin::commit_handle(const EditorNode3DGizmo *p_gi
     grass_edit_restore.clear();
 }
 
-void EDF6MissionSemanticGizmoPlugin::set_unit_preview_bundle(const EDF6BundleProject::Project &p_bundle) {
+static String _unit_key(const String &p_value) {
+    return p_value.strip_edges().replace("\\", "/").to_lower().trim_prefix("app:/").trim_prefix("/");
+}
+
+void EDF6MissionSemanticGizmoPlugin::set_unit_preview_bundle(const EDF6BundleProject::Project &p_bundle, const String &p_game_dir) {
     unit_preview_bundle = p_bundle;
+    const String folder = p_game_dir.is_empty() ? EDF6Folders::get(EDF6Folders::GAME) : p_game_dir;
+    if (unit_game_dir != folder || !unit_cpk.valid || !FileAccess::exists(unit_cpk.source_path)) {
+        unit_entries.clear();
+        unit_cpk = EDF6CpkCore::Index();
+        unit_game_dir = folder;
+    }
     unit_preview_cache.clear();
+    unit_models.clear();
+}
+
+EDF6MissionSemanticGizmoPlugin::UnitPreview EDF6MissionSemanticGizmoPlugin::_load_unit_preview(const String &p_resource, const String &p_hint) {
+    const String key = _unit_key(p_resource);
+    if (!key.begins_with("object/") || !key.ends_with(".sgo")) return { {}, "No object SGO selected." };
+    bool custom = !p_hint.is_empty();
+    for (const auto &asset : unit_preview_bundle.assets) {
+        if (_unit_key(asset.runtime_path) == key) custom = true;
+    }
+    Dictionary sources;
+    String description, id;
+    if (custom) {
+        sources = EDF6BundleProject::native_unit_preview_sources(unit_preview_bundle, p_resource, p_hint);
+        if (sources.is_empty()) return { {}, "No unique Bundle model. Check Preview Model Path." };
+        description = "Bundle: " + String(sources.get("model_runtime", key));
+    } else {
+        if (unit_game_dir.is_empty()) unit_game_dir = EDF6Folders::get(EDF6Folders::GAME);
+        if (unit_game_dir.is_empty()) return { {}, "Choose the EDF6 installation first." };
+        if (unit_cpk.source_path.is_empty()) {
+            const String path = unit_game_dir.path_join("Root.cpk");
+            unit_cpk = EDF6CpkCore::index_file(path);
+            unit_cpk.source_path = path;
+            if (unit_cpk.valid) {
+                for (int i = 0; i < unit_cpk.entries.size(); i++) {
+                    const String item_path = _unit_key(unit_cpk.entries[i].virtual_path);
+                    if (!item_path.begins_with("object/") || !(item_path.ends_with(".sgo") || item_path.ends_with(".mrab"))) continue;
+                    if (unit_entries.has(item_path)) unit_entries[item_path] = -1;
+                    else unit_entries.insert(item_path, i);
+                }
+            }
+        }
+        if (!unit_cpk.valid) return { {}, "Cannot index Root.cpk." };
+        const int *sgo = unit_entries.getptr(key);
+        if (!sgo || *sgo < 0) return { {}, "Missing or ambiguous object in Root.cpk." };
+        if (unit_cpk.entries[*sgo].extracted_size > 16 * 1024 * 1024) return { {}, "Unit definition exceeds preview limit." };
+        const auto definition = EDF6CpkCore::read_entry(unit_cpk, *sgo);
+        if (!definition.valid) return { {}, definition.error };
+        const auto match = EDF6UnitPreview::resolve(definition.data.ptr(), definition.data.size());
+        const String archive = _unit_key(String::utf8(match.archive.c_str()));
+        const String entry = String::utf8(match.entry.c_str());
+        if (!archive.ends_with(".mrab") || !entry.to_lower().ends_with(".mdb") || entry.get_file() != entry)
+            return { {}, "No supported model tuple in this SGO." };
+        const int *rab = unit_entries.getptr(archive);
+        if (!rab || *rab < 0) return { {}, "Missing or ambiguous archive: " + archive };
+        id = archive + "#" + entry.to_lower();
+        description = entry + (match.body_only ? " (body only)" : "") + " | " + archive;
+        if (const auto *loaded = unit_models.getptr(id)) return { *loaded, description };
+        if (unit_cpk.entries[*rab].extracted_size > 384 * 1024 * 1024) return { {}, "Model archive exceeds preview limit." };
+        const auto bytes = EDF6CpkCore::read_entry(unit_cpk, *rab);
+        if (!bytes.valid) return { {}, bytes.error };
+        sources["archive_bytes"] = bytes.data;
+        sources["rab_entry"] = entry;
+    }
+    const auto model = EDF6NativeModelPreview::load_unit_model(sources);
+    if (!model->is_valid() || model->get_mesh().is_null())
+        return { {}, "Cannot decode " + description + " " + model->get_error() };
+    if (!id.is_empty()) unit_models.insert(id, model->get_mesh());
+    return { model->get_mesh(), description };
+}
+
+Ref<ArrayMesh> EDF6MissionSemanticGizmoPlugin::unit_mesh(const String &p_resource, const String &p_hint, String &r_description) {
+    const String key = _unit_key(p_resource) + "\n" + p_hint.to_lower();
+    if (!unit_preview_cache.has(key)) {
+        if (unit_preview_cache.size() >= 128 || unit_models.size() >= 32) {
+            unit_preview_cache.clear();
+            unit_models.clear();
+        }
+        unit_preview_cache.insert(key, _load_unit_preview(p_resource, p_hint));
+    }
+    r_description = unit_preview_cache[key].description;
+    return unit_preview_cache[key].mesh;
 }
 
 void EDF6MissionSemanticGizmoPlugin::clear_mesh_preview_cache() {
     unit_preview_cache.clear();
+    unit_models.clear();
+    unit_entries.clear();
+    unit_cpk = EDF6CpkCore::Index();
     mesh_preview_cache.clear();
     preview_material_cache.clear();
     native_mesh_preview_cache.clear();
@@ -989,25 +1076,28 @@ void EDF6MissionSemanticGizmoPlugin::redraw(EditorNode3DGizmo *p_gizmo) {
     if (EDF6MissionEntity3D *entity = Object::cast_to<EDF6MissionEntity3D>(node)) {
         const String resource = entity->get_resource_path();
         const String hint = entity->get_preview_model_path();
-        const String key = resource.to_lower() + "\n" + hint.to_lower();
-        if (!unit_preview_cache.has(key)) {
-            if (unit_preview_cache.size() >= 64) unit_preview_cache.clear();
-            const Dictionary sources = EDF6BundleProject::native_unit_preview_sources(unit_preview_bundle, resource, hint);
-            Ref<ArrayMesh> mesh;
-            if (!sources.is_empty()) {
-                const Ref<EDF6NativeModelPreview> preview = EDF6NativeModelPreview::load_unit_model(sources);
-                if (preview.is_valid() && preview->is_valid()) mesh = preview->get_mesh();
-            }
-            unit_preview_cache.insert(key, mesh);
-        }
-        const Ref<ArrayMesh> mesh = unit_preview_cache[key];
+        String description;
+        const Ref<ArrayMesh> mesh = unit_mesh(resource, hint, description);
         if (mesh.is_valid()) {
             p_gizmo->add_mesh(mesh);
+            if (entity->get_entity_type() == "friend_squad" && !entity->get_secondary_resource_path().is_empty()) {
+                const Ref<ArrayMesh> follower = unit_mesh(entity->get_secondary_resource_path(), String(), description);
+                if (follower.is_valid()) {
+                    // One representative follower; actual formation is owned by the game.
+                    const float gap = MAX(1.5f, (mesh->get_aabb().size.x + follower->get_aabb().size.x) * 0.6f);
+                    p_gizmo->add_mesh(follower, Ref<Material>(), Transform3D(Basis(), Vector3(gap, 0, 0.7f)));
+                }
+            }
             // Bound picking cost for skeletal assets with many triangles.
             const AABB bounds = mesh->get_aabb();
             Vector<Vector3> pick;
             _add_box_at(pick, bounds.get_center(), bounds.size);
             p_gizmo->add_collision_segments(pick);
+        } else if (!p_gizmo->is_selected()) {
+            Vector<Vector3> marker;
+            _add_cross(marker, Vector3(), 0.9f);
+            p_gizmo->add_lines(marker, spawn_material);
+            p_gizmo->add_collision_segments(marker);
         }
     }
     if (!p_gizmo->is_selected() && !map_authoring_node) {

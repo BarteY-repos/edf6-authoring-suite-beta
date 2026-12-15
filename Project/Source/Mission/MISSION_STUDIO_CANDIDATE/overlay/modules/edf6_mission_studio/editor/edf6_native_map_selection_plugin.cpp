@@ -39,15 +39,27 @@
 #include "core/object/callable_mp.h"
 #include "editor/editor_data.h"
 #include "editor/editor_interface.h"
+#include "editor/editor_node.h"
 #include "editor/scene/3d/node_3d_editor_plugin.h"
 #include "editor/settings/editor_settings.h"
 #include "editor/file_system/editor_file_system.h"
 #include "scene/3d/camera_3d.h"
 #include "scene/3d/mesh_instance_3d.h"
 #include "scene/gui/box_container.h"
+#include "scene/gui/spin_box.h"
+#include "scene/gui/option_button.h"
+#include "scene/gui/scroll_container.h"
+#include "editor/editor_undo_redo_manager.h"
+#include "../map/edf6_native_weather_env.h"
 #include "scene/gui/button.h"
 #include "scene/gui/file_dialog.h"
 #include "scene/gui/label.h"
+#include "scene/gui/check_box.h"
+#include "scene/main/scene_tree.h"
+#include "scene/gui/option_button.h"
+#include "scene/gui/popup.h"
+#include "scene/gui/slider.h"
+#include "scene/scene_string_names.h"
 #include "scene/gui/menu_button.h"
 #include "scene/gui/popup_menu.h"
 #include "scene/main/node.h"
@@ -637,6 +649,7 @@ bool EDF6NativeSourceOwnedSceneSave::save(EDF6NativeMapContext3D *p_context,
 }
 
 void EDF6NativeMapSelectionPlugin::_bind_methods() {
+    ClassDB::bind_method(D_METHOD("_weather_apply", "root", "state"), &EDF6NativeMapSelectionPlugin::_weather_apply);
     ClassDB::bind_method(D_METHOD("begin_edit_map"), &EDF6NativeMapSelectionPlugin::begin_edit_map);
     ClassDB::bind_method(D_METHOD("select_editable_by_ray", "origin", "direction"), &EDF6NativeMapSelectionPlugin::select_editable_by_ray);
 }
@@ -707,7 +720,51 @@ String EDF6NativeMapSelectionPlugin::select_editable_by_ray(const Vector3 &p_ori
 // Godot's default light made it look washed out. Add the same native lighting chain (MAE
 // weather, fog, exposure, bloom) as an unowned helper: it is never saved with the scene,
 // loads no placements (no RAB path) and is ignored by the exporters.
+static void _set_weather_preview(EDF6NativeMapContext3D *lighting, const Dictionary &item) {
+    const String preset = item.get("preset", lighting->get_meta("edf6_default_preset", "fine"));
+    lighting->set_meta("edf6_profile_preview", item.get("values", Dictionary()));
+    lighting->set_preview_weather_variant(preset.to_lower());
+}
+
+static Dictionary _active_profile(const Dictionary &state) {
+    const Dictionary saved = state.get("saved", Dictionary());
+    return saved.get(state.get("active", ""), Dictionary());
+}
+
+// Project-local, keyed by source map so a Save As keeps the working view.
+// No editor profile or pointer to it is serialized in the scene or build job.
+static String _view_key(Node *root) {
+    String mac = root->get_meta("edf6_native_original_mac_path", "");
+    if (mac.is_empty()) {
+        auto *project = Object::cast_to<EDF6MapProject3D>(root);
+        if (project) mac = project->get_native_source_bindings_path();
+    }
+    return "view_" + mac.simplify_path().to_lower().sha256_text();
+}
+
+static Dictionary _view_state(Node *root) {
+    auto *settings = EditorSettings::get_singleton();
+    return settings ? Dictionary(settings->get_project_metadata("edf6_environment", _view_key(root), Dictionary())) : Dictionary();
+}
+
+static void _restore_environment(Node *root, EDF6NativeMapContext3D *lighting) {
+    const Dictionary view = _active_profile(_view_state(root));
+    if (!view.is_empty()) {
+        const String mac = lighting->get_mac_path();
+        const String path = mac.get_basename() + "_" + String(view.get("preset", "")) + ".MAE";
+        if (FileAccess::exists(path) && FileAccess::get_sha256(path) == String(view.get("sha256", ""))) {
+            _set_weather_preview(lighting, view);
+            return;
+        }
+        WARN_PRINT("Editor environment source changed. Using the map environment.");
+    }
+    _set_weather_preview(lighting, _active_profile(root->get_meta("edf6_weather_profiles_v1", Dictionary())));
+}
+
 void EDF6NativeMapSelectionPlugin::_ensure_editable_lighting(Node *p_scene_root) {
+    if (weather_dialog && weather_dialog->is_visible() && ObjectDB::get_instance<Node>(weather_root) != p_scene_root) {
+        weather_dialog->hide();
+    }
     EDF6MapProject3D *root = Object::cast_to<EDF6MapProject3D>(p_scene_root);
     if (!root || root->get_native_source_bindings_path().is_empty() || !Engine::get_singleton()->is_editor_hint()) return;
     // The tree lists placements, not their thousands of locked visual parts.
@@ -751,10 +808,99 @@ void EDF6NativeMapSelectionPlugin::_ensure_editable_lighting(Node *p_scene_root)
             }
         }
     }
+    lighting->set_meta("edf6_default_preset", lighting->get_preview_weather_variant());
+    _restore_environment(root, lighting);
     lighting->set_meta(SNAME("edf6_lighting_only"), true);
     // Internal and without an owner: not saved, not exported, not one of the three import groups.
     root->add_child(lighting, false, Node::INTERNAL_MODE_BACK);
     lighting->apply_preview_weather();
+}
+
+// The map's own light is right for judging the look, but too dark for work in caves and at night.
+void EDF6NativeMapSelectionPlugin::_make_light_button(Control *p_bar) {
+    light_button = memnew(Button);
+    light_button->set_text("View Light");
+    light_button->set_flat(true);
+    light_button->set_tooltip_text("Light for working in dark maps and caves: headlight, full light, fog and brightness.\nOnly for this editor. The map and its weather stay as they are.");
+    light_button->connect(SceneStringName(pressed), callable_mp(this, &EDF6NativeMapSelectionPlugin::_show_light_panel));
+    p_bar->add_child(light_button);
+
+    light_panel = memnew(PopupPanel);
+    light_panel->set_auto_translate_mode(Node::AUTO_TRANSLATE_MODE_DISABLED);
+    VBoxContainer *box = memnew(VBoxContainer);
+    light_panel->add_child(box);
+    light_option = memnew(OptionButton);
+    light_option->add_item("Light of the map", EDF6NativeMapContext3D::WORK_LIGHT_GAME);
+    light_option->add_item("Headlight", EDF6NativeMapContext3D::WORK_LIGHT_HEAD);
+    light_option->add_item("Full light", EDF6NativeMapContext3D::WORK_LIGHT_FULL);
+    box->add_child(light_option);
+    light_fog = memnew(CheckBox);
+    light_fog->set_text("Fog");
+    box->add_child(light_fog);
+    HBoxContainer *row = memnew(HBoxContainer);
+    Label *label = memnew(Label);
+    label->set_text("Brightness");
+    row->add_child(label);
+    light_brightness = memnew(HSlider);
+    light_brightness->set_min(0.25);
+    light_brightness->set_max(8.0);
+    light_brightness->set_step(0.05);
+    light_brightness->set_exp_ratio(true);
+    light_brightness->set_custom_minimum_size(Size2(160, 0) * EDSCALE);
+    light_brightness->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
+    row->add_child(light_brightness);
+    box->add_child(row);
+    light_note = memnew(Label);
+    box->add_child(light_note);
+    add_child(light_panel);
+
+    if (EditorSettings *settings = EditorSettings::get_singleton()) {
+        const Dictionary saved = settings->get_project_metadata("edf6_studio", "view_light", Dictionary());
+        EDF6NativeMapContext3D::set_work_light(saved.get("light", 0), saved.get("fog", true), saved.get("brightness", 1.0));
+    }
+    light_option->select(light_option->get_item_index(EDF6NativeMapContext3D::get_work_light()));
+    light_fog->set_pressed_no_signal(EDF6NativeMapContext3D::is_work_fog());
+    light_brightness->set_value_no_signal(EDF6NativeMapContext3D::get_work_brightness());
+    light_option->connect(SceneStringName(item_selected), callable_mp(this, &EDF6NativeMapSelectionPlugin::_light_changed).unbind(1));
+    light_fog->connect(SceneStringName(toggled), callable_mp(this, &EDF6NativeMapSelectionPlugin::_light_changed).unbind(1));
+    light_brightness->connect(SceneStringName(value_changed), callable_mp(this, &EDF6NativeMapSelectionPlugin::_light_changed).unbind(1));
+}
+
+void EDF6NativeMapSelectionPlugin::_sync_light_panel() {
+    const bool lit = get_tree()->has_group(SNAME("_edf6_map_light"));
+    light_option->set_disabled(!lit);
+    light_fog->set_disabled(!lit);
+    // With the light of the map the slider shows the level of the game; the chosen one comes back with a working light.
+    const bool game = EDF6NativeMapContext3D::get_work_light() == EDF6NativeMapContext3D::WORK_LIGHT_GAME;
+    light_brightness->set_editable(lit && !game);
+    light_brightness->set_value_no_signal(game ? 1.0 : EDF6NativeMapContext3D::get_work_brightness());
+    light_brightness->set_tooltip_text(game ? "The map's own light has the brightness of the game. Choose Headlight or Full light to change it." : "");
+    light_note->set_text(lit ? "Only in the editor. Nothing is saved to the map." : "Open a map of the game or its copy first.");
+}
+
+void EDF6NativeMapSelectionPlugin::_show_light_panel() {
+    _sync_light_panel();
+    if (weather_dialog && weather_dialog->is_visible()) {
+        weather_dialog->grab_focus();
+        light_option->grab_focus();
+        return;
+    }
+    light_panel->reset_size();
+    light_panel->set_position(light_button->get_screen_position() + Vector2(0, light_button->get_size().y));
+    light_panel->popup();
+}
+
+void EDF6NativeMapSelectionPlugin::_light_changed() {
+    EDF6NativeMapContext3D::set_work_light(light_option->get_selected_id(), light_fog->is_pressed(),
+            light_brightness->is_editable() ? light_brightness->get_value() : EDF6NativeMapContext3D::get_work_brightness());
+    _sync_light_panel();
+    if (EditorSettings *settings = EditorSettings::get_singleton()) {
+        Dictionary saved;
+        saved["light"] = EDF6NativeMapContext3D::get_work_light();
+        saved["fog"] = EDF6NativeMapContext3D::is_work_fog();
+        saved["brightness"] = EDF6NativeMapContext3D::get_work_brightness();
+        settings->set_project_metadata("edf6_studio", "view_light", saved);
+    }
 }
 
 static void _edf6_collapse_placement_items(TreeItem *p_item, Node *p_root) {
@@ -906,6 +1052,7 @@ EDF6NativeMapSelectionPlugin::EDF6NativeMapSelectionPlugin() {
     advanced_menu->add_submenu_node_item("Export native DDS pair", dds_menu);
     advanced_menu->connect(SNAME("id_pressed"), callable_mp(this, &EDF6NativeMapSelectionPlugin::_advanced_export_pressed));
     bar->add_child(advanced);
+    _make_light_button(bar);
     selection_label = memnew(Label);
     // Long results trim with "..." and keep the whole text as the tooltip (UI rule 6: fit the panel).
     selection_label->set_text_overrun_behavior(TextServer::OVERRUN_TRIM_ELLIPSIS);
@@ -1042,6 +1189,419 @@ bool EDF6NativeMapSelectionPlugin::_auto_build_v3(EDF6NativeMapContext3D *p_cont
         return false;
     }
     return true;
+}
+
+
+namespace {
+const char *WEATHER_META = "edf6_weather_profiles_v1";
+
+struct ProfileField {
+    String key;
+    String title;
+    double minimum;
+    double maximum;
+};
+
+static Vector<ProfileField> profile_fields() {
+    Vector<ProfileField> fields;
+    fields.push_back({"_wind", "Wind", 0, 1000});
+    fields.push_back({"_farClipZ", "View distance (m)", 1, 1000000});
+    fields.push_back({"_distantFarClipZ", "Distant view (m)", 1, 1000000});
+    const String channel[] = {"Red", "Green", "Blue", "Alpha"};
+    for (const String &fog : { String("_fog"), String("_brightnessFog") }) {
+        const String prefix = fog == "_fog" ? "Fog  /  " : "Brightness fog  /  ";
+        fields.push_back({fog + "/0", prefix + "Start (m)", 0, 1000000});
+        fields.push_back({fog + "/3", prefix + "Width (m)", 0.001, 1000000});
+        fields.push_back({fog + "/2", prefix + "Curve", 0.01, 16});
+        for (int c = 0; c < 4; ++c) {
+            fields.push_back({fog + "/1/" + itos(c), prefix + channel[c], 0, c == 3 ? 1.0 : 16.0});
+        }
+    }
+    for (int c = 0; c < 3; ++c) fields.push_back({"_ambient/" + itos(c), "Ambient  /  " + channel[c], 0, 16});
+    for (int c = 0; c < 3; ++c) {
+        fields.push_back({"_sky/0/" + itos(c), "Sky tint  /  " + channel[c], 0, 16});
+    }
+    for (int i = 0; i < 4; ++i) {
+        const String prefix = "Light " + itos(i + 1) + "  /  ";
+        const String axis[] = {"X", "Y", "Z"};
+        for (int c = 0; c < 3; ++c) {
+            fields.push_back({"_lights/" + itos(i) + "/0/" + itos(c), prefix + channel[c], 0, 16});
+            fields.push_back({"_lights/" + itos(i) + "/1/" + itos(c), prefix + "Specular " + channel[c], 0, 16});
+            fields.push_back({"_lights/" + itos(i) + "/2/" + itos(c), prefix + "Direction " + axis[c], -16, 16});
+        }
+    }
+    return fields;
+}
+
+static Dictionary profile_values(const Dictionary &doc, const String &preset) {
+    Dictionary fields;
+    for (const Dictionary &entry : Array(doc.get("variables", Array()))) {
+        if (String(entry.get("name", "")).to_upper() != preset || String(entry.get("type", "")) != "extra") continue;
+        const Dictionary profile = entry["value"];
+        for (const Dictionary &v : Array(profile.get("variables", Array()))) {
+            const String key = v.get("name", "");
+            if (fields.has(key)) return Dictionary();
+            fields[key] = v;
+        }
+    }
+    return fields;
+}
+}
+
+void EDF6NativeMapSelectionPlugin::open_weather_profiles() {
+    auto *root = Object::cast_to<EDF6MapProject3D>(get_editor_interface()->get_edited_scene_root());
+    if (!root || root->get_native_source_bindings_path().is_empty()) {
+        _refuse("Open an editable native map to edit its weather profiles.");
+        return;
+    }
+    if (weather_dialog && weather_dialog->is_visible()) {
+        weather_dialog->grab_focus();
+        return;
+    }
+    if (!weather_dialog) {
+        weather_dialog = memnew(ConfirmationDialog);
+        weather_dialog->set_title("Weather profiles");
+        weather_dialog->set_wrap_controls(false);
+        weather_dialog->set_hide_on_ok(false);
+        weather_dialog->set_ok_button_text("Save and activate");
+        weather_dialog->set_exclusive(false);
+        weather_dialog->add_button("Preview", false, "preview");
+        weather_dialog->connect("visibility_changed", callable_mp(this, &EDF6NativeMapSelectionPlugin::_weather_closed));
+        weather_reset = weather_dialog->add_button("Use originals", false, "original");
+        auto *box = memnew(VBoxContainer);
+        weather_dialog->add_child(box);
+        auto *tabs = memnew(HBoxContainer);
+        box->add_child(tabs);
+        weather_map_tab = memnew(Button);
+        weather_editor_tab = memnew(Button);
+        weather_copy = memnew(Button);
+        for (auto *button : {weather_map_tab, weather_editor_tab, weather_copy}) {
+            button->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+            tabs->add_child(button);
+        }
+        weather_map_tab->set_text("Map Environment");
+        weather_editor_tab->set_text("Editor Environment");
+        weather_map_tab->set_toggle_mode(true);
+        weather_editor_tab->set_toggle_mode(true);
+        weather_map_tab->connect("pressed", callable_mp(this, &EDF6NativeMapSelectionPlugin::_weather_mode).bind(false, false));
+        weather_editor_tab->connect("pressed", callable_mp(this, &EDF6NativeMapSelectionPlugin::_weather_mode).bind(true, false));
+        weather_copy->connect("pressed", callable_mp(this, &EDF6NativeMapSelectionPlugin::_weather_mode).bind(false, true));
+        weather_copy->set_tooltip_text("Copy these fields into the other tab as a new draft. Save there to activate it.");
+        weather_source = memnew(OptionButton);
+        box->add_child(weather_source);
+        weather_name = memnew(LineEdit);
+        weather_name->set_placeholder("Variant name in this scene");
+        weather_name->set_max_length(48);
+        box->add_child(weather_name);
+        weather_status = memnew(Label);
+        weather_status->set_size(Size2(560, 62));
+        weather_status->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+        weather_status->set_max_lines_visible(3);
+        box->add_child(weather_status);
+        auto *scroll = memnew(ScrollContainer);
+        scroll->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+        scroll->set_horizontal_scroll_mode(ScrollContainer::SCROLL_MODE_DISABLED);
+        box->add_child(scroll);
+        weather_rows = memnew(VBoxContainer);
+        weather_rows->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+        scroll->add_child(weather_rows);
+        weather_light = memnew(VBoxContainer);
+        box->add_child(weather_light);
+        weather_source->connect("item_selected", callable_mp(this, &EDF6NativeMapSelectionPlugin::_weather_selected));
+        weather_dialog->connect("confirmed", callable_mp(this, &EDF6NativeMapSelectionPlugin::_weather_save));
+        weather_dialog->connect("custom_action", callable_mp(this, &EDF6NativeMapSelectionPlugin::_weather_original));
+        add_child(weather_dialog);
+    }
+    weather_root = root->get_instance_id();
+    weather_drafts[0] = Dictionary();
+    weather_drafts[1] = Dictionary();
+    _weather_mode(false, false);
+    if (!weather_source->get_item_count()) return;
+    if (light_panel && light_option) {
+        light_panel->hide();
+        light_option->get_parent()->reparent(weather_light, false);
+        _sync_light_panel();
+    }
+    weather_dialog->popup_centered_clamped(Size2i(640, 720));
+    const auto *main = EditorNode::get_singleton()->get_window();
+    const Point2i corner(12, MAX(0, (main->get_size().y - weather_dialog->get_size().y) / 2));
+    weather_dialog->set_position(weather_dialog->is_embedded() ? corner : main->get_position() + corner);
+}
+
+void EDF6NativeMapSelectionPlugin::_weather_mode(bool editor, bool copy) {
+    auto *root = ObjectDB::get_instance<EDF6MapProject3D>(weather_root);
+    if (!root || root != get_editor_interface()->get_edited_scene_root()) return;
+    if (copy) editor = !weather_editor;
+    weather_map_tab->set_pressed_no_signal(!editor);
+    weather_editor_tab->set_pressed_no_signal(editor);
+    if (weather_dialog->is_visible()) {
+        if (editor == weather_editor) return;
+        if (weather_rows->get_child_count()) {
+            Dictionary draft = Dictionary(weather_source->get_item_metadata(weather_source->get_selected())).duplicate(true);
+            draft["values"] = _weather_changes();
+            draft["typed"] = weather_name->get_text();
+            draft["hash"] = weather_rows->get_meta("sha256");
+            weather_drafts[weather_editor] = draft;
+            if (copy) {
+                Dictionary transferred = draft.duplicate(true);
+                transferred["name"] = "";
+                const Dictionary destination = editor ? _view_state(root) : Dictionary(root->get_meta(WEATHER_META, Dictionary()));
+                const Dictionary existing = destination.get("saved", Dictionary());
+                String base = String(draft["typed"]).strip_edges();
+                if (base.is_empty()) base = draft["preset"];
+                base = base.left(32) + (editor ? " (view)" : " (map)");
+                String name = base;
+                for (int n = 2; existing.has(name); ++n) name = base + " " + itos(n);
+                transferred["typed"] = name;
+                weather_drafts[editor] = transferred;
+            }
+        }
+        if (weather_testing) {
+            weather_testing = false;
+            auto *lighting = Object::cast_to<EDF6NativeMapContext3D>(root->get_node_or_null(NodePath("EDF6NativeLighting")));
+            if (lighting) _restore_environment(root, lighting);
+        }
+    }
+    weather_editor = editor;
+    weather_copy->set_text(editor ? "Copy to Map" : "Copy to Editor");
+    weather_reset->set_text(editor ? "Use Map Environment" : "Use originals");
+    weather_dialog->set_ok_button_text(editor ? "Save editor view" : "Save and activate");
+    weather_name->set_placeholder(editor ? "Editor profile name (local to this map)" : "Variant name in this scene");
+    const Dictionary draft = weather_drafts[editor];
+    const auto *lighting = Object::cast_to<EDF6NativeMapContext3D>(root->get_node_or_null(NodePath("EDF6NativeLighting")));
+    const String mac = lighting ? lighting->get_mac_path() : String(root->get_meta("edf6_native_original_mac_path", String()));
+    const String prefix = mac.get_file().get_basename().to_upper() + "_";
+    const Dictionary state = editor ? _view_state(root) : Dictionary(root->get_meta(WEATHER_META, Dictionary()));
+    const Dictionary saved = state.get("saved", Dictionary());
+    const String active = state.get("active", "");
+    weather_source->clear();
+    int selected = 0;
+    for (const String &file : DirAccess::get_files_at(mac.get_base_dir())) {
+        if (!file.to_upper().begins_with(prefix) || file.get_extension().to_upper() != "MAE") continue;
+        const String preset = file.get_basename().to_upper().substr(prefix.length());
+        Dictionary source;
+        source["path"] = mac.get_base_dir().path_join(file);
+        source["preset"] = preset;
+        const String default_preset = lighting ? String(lighting->get_meta("edf6_default_preset", "fine")).to_upper() : String("FINE");
+        if (preset == default_preset && active.is_empty()) selected = weather_source->get_item_count();
+        weather_source->add_item("Original  /  " + preset);
+        weather_source->set_item_metadata(-1, source);
+        for (const KeyValue<Variant, Variant> &kv : saved) {
+            const Dictionary variant = kv.value;
+            if (variant.get("preset", "") != preset) continue;
+            Dictionary item = source.duplicate();
+            item["name"] = kv.key;
+            item["variant"] = variant;
+            if (String(kv.key) == active) selected = weather_source->get_item_count();
+            weather_source->add_item("Saved  /  " + preset + "  /  " + String(kv.key));
+            weather_source->set_item_metadata(-1, item);
+        }
+    }
+    if (!weather_source->get_item_count()) {
+        weather_dialog->hide();
+        _refuse("No weather MAE files found next to the map MAC.");
+        return;
+    }
+    if (!draft.is_empty()) {
+        for (int i = 0; i < weather_source->get_item_count(); ++i) {
+            const Dictionary option = weather_source->get_item_metadata(i);
+            if (option.get("preset", "") == draft.get("preset", "") && option.get("name", "") == draft.get("name", "")) {
+                selected = i;
+                break;
+            }
+        }
+    }
+    weather_source->select(selected);
+    _weather_selected(selected);
+    if (!draft.is_empty() && weather_rows->get_child_count() && draft.get("hash", "") == weather_rows->get_meta("sha256")) {
+        const Dictionary values = draft["values"];
+        weather_name->set_text(draft["typed"]);
+        for (int i = 0; i < weather_rows->get_child_count(); ++i) {
+            auto *spin = Object::cast_to<SpinBox>(weather_rows->get_child(i)->get_child(1));
+            spin->set_value(values.get(spin->get_meta("field"), spin->get_meta("baseline")));
+        }
+        if (copy) weather_status->set_text(editor ? "Copied from Map. Save editor view to use it locally." :
+                "Copied from Editor. Save and activate to change the map export.");
+    }
+}
+
+void EDF6NativeMapSelectionPlugin::_weather_selected(int index) {
+    while (weather_rows->get_child_count()) {
+        Node *node = weather_rows->get_child(0);
+        weather_rows->remove_child(node);
+        node->queue_free();
+    }
+    const Dictionary item = weather_source->get_item_metadata(index);
+    const String path = item["path"];
+    const Dictionary variant = item.get("variant", Dictionary());
+    const Dictionary edits = variant.get("values", Dictionary());
+    weather_name->set_text(item.get("name", ""));
+    weather_copy->set_disabled(true);
+    weather_dialog->get_ok_button()->set_disabled(true);
+    String error;
+    const String hash = FileAccess::get_sha256(path);
+    const Dictionary doc = EDF6NativeWeatherEnv::load_weathers_from_mae(path, error);
+    if (doc.is_empty() || hash.is_empty() || (!variant.is_empty() && variant.get("sha256", "") != hash)) {
+        weather_status->set_text(error.is_empty() ? String("Source changed. Start from the original profile.") : error);
+        return;
+    }
+    weather_rows->set_meta("sha256", hash);
+    const Dictionary fields = profile_values(doc, item["preset"]);
+    for (const ProfileField &field : profile_fields()) {
+        const PackedStringArray steps = field.key.split("/");
+        Dictionary node = fields.get(steps[0], Dictionary());
+        for (int i = 1; i < steps.size(); ++i) {
+            if (String(node.get("type", "")) != "ptr") { node = Dictionary(); break; }
+            const Array children = node["value"];
+            const int pos = steps[i].to_int();
+            if (pos >= children.size()) { node = Dictionary(); break; }
+            node = children[pos];
+        }
+        if (String(node.get("type", "")) != "double") continue;
+        const double original = node["value"];
+        if (!Math::is_finite(original) || original < field.minimum || original > field.maximum) continue;
+        auto *row = memnew(HBoxContainer);
+        auto *label = memnew(Label);
+        const bool game_only = field.key == "_wind" || field.key.ends_with("ClipZ");
+        label->set_text(field.title + (game_only ? "  (game only)" : ""));
+        label->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+        label->set_tooltip_text("Original: " + rtos(original));
+        row->add_child(label);
+        auto *spin = memnew(SpinBox);
+        spin->set_min(field.minimum);
+        spin->set_max(field.maximum);
+        spin->set_step(0.000001);
+        spin->set_value(original);
+        spin->set_meta("baseline", spin->get_value());
+        spin->set_meta("field", field.key);
+        spin->set_value(edits.get(field.key, original));
+        spin->set_custom_minimum_size(Size2(195, 0));
+        row->add_child(spin);
+        weather_rows->add_child(row);
+    }
+    const bool empty = !weather_rows->get_child_count();
+    weather_copy->set_disabled(empty);
+    weather_dialog->get_ok_button()->set_disabled(empty);
+    if (!empty) {
+        Node *root = ObjectDB::get_instance<Node>(weather_root);
+        if (!root) return;
+        const String view = _view_state(root).get("active", "");
+        const String map = Dictionary(root->get_meta(WEATHER_META, Dictionary())).get("active", "");
+        const String current = "Map: " + (map.is_empty() ? String("originals") : map) +
+                "    |    Editor: " + (view.is_empty() ? String("follows map") : view) + "\n";
+        weather_status->set_text(current + (weather_editor ?
+                "Local only. Use Map Environment restores the map and keeps saved views." :
+                "Build Map Copy uses the active map profile. Save the scene to keep it."));
+        return;
+    }
+    weather_status->set_text("No recognized numeric profile in this MAE.");
+}
+
+void EDF6NativeMapSelectionPlugin::_weather_commit(const Dictionary &state) {
+    auto *root = ObjectDB::get_instance<EDF6MapProject3D>(weather_root);
+    if (!root || root != get_editor_interface()->get_edited_scene_root()) return;
+    if (weather_editor) {
+        auto *settings = EditorSettings::get_singleton();
+        if (!settings) return;
+        settings->set_project_metadata("edf6_environment", _view_key(root), state);
+        weather_testing = false;
+        auto *lighting = Object::cast_to<EDF6NativeMapContext3D>(root->get_node_or_null(NodePath("EDF6NativeLighting")));
+        if (lighting) _restore_environment(root, lighting);
+        weather_dialog->hide();
+        _set_status(String(state.get("active", "")).is_empty() ? "View follows the map." : "Editor view saved locally. Map export unchanged.");
+        return;
+    }
+    auto *undo = get_undo_redo();
+    undo->create_action("Select map weather profile", UndoRedo::MERGE_DISABLE, root);
+    undo->add_do_method(this, "_weather_apply", root, state);
+    undo->add_undo_method(this, "_weather_apply", root, root->get_meta(WEATHER_META, Dictionary()));
+    undo->commit_action();
+    weather_dialog->hide();
+    _set_status("Weather settings updated. Save the scene and build a map copy.");
+}
+
+Dictionary EDF6NativeMapSelectionPlugin::_weather_changes() {
+    Dictionary changes;
+    for (int i = 0; i < weather_rows->get_child_count(); ++i) {
+        auto *spin = Object::cast_to<SpinBox>(weather_rows->get_child(i)->get_child(1));
+        if (spin->get_line_edit()->has_focus()) spin->apply();
+        if (spin->get_value() != double(spin->get_meta("baseline"))) changes[spin->get_meta("field")] = spin->get_value();
+    }
+    return changes;
+}
+
+void EDF6NativeMapSelectionPlugin::_weather_apply(Node *root, const Dictionary &state) {
+    if (!root) return;
+    root->set_meta(WEATHER_META, state);
+    weather_testing = false;
+    auto *lighting = Object::cast_to<EDF6NativeMapContext3D>(root->get_node_or_null(NodePath("EDF6NativeLighting")));
+    if (lighting) _restore_environment(root, lighting);
+}
+
+void EDF6NativeMapSelectionPlugin::_weather_closed() {
+    if (weather_dialog->is_visible()) return;
+    if (weather_light && weather_light->get_child_count() && light_panel) {
+        weather_light->get_child(0)->reparent(light_panel, false);
+    }
+    if (!weather_testing) return;
+    weather_testing = false;
+    auto *root = ObjectDB::get_instance<EDF6MapProject3D>(weather_root);
+    if (!root) return;
+    auto *lighting = Object::cast_to<EDF6NativeMapContext3D>(root->get_node_or_null(NodePath("EDF6NativeLighting")));
+    if (lighting) _restore_environment(root, lighting);
+}
+
+void EDF6NativeMapSelectionPlugin::_weather_original(const StringName &action) {
+    auto *root = ObjectDB::get_instance<EDF6MapProject3D>(weather_root);
+    if (!root || root != get_editor_interface()->get_edited_scene_root()) return;
+    if (action == StringName("preview") && weather_rows->get_child_count()) {
+        auto *lighting = Object::cast_to<EDF6NativeMapContext3D>(root->get_node_or_null(NodePath("EDF6NativeLighting")));
+        if (!lighting) {
+            weather_status->set_text("Lighting is unavailable in this scene.");
+            return;
+        }
+        Dictionary preview = Dictionary(weather_source->get_item_metadata(weather_source->get_selected())).duplicate();
+        preview["values"] = _weather_changes();
+        weather_testing = true;
+        _set_weather_preview(lighting, preview);
+        weather_status->set_text("Previewing sky, light and fog. Cancel restores the active profile. Wind and clipping require a game test.");
+        return;
+    }
+    if (action != StringName("original")) return;
+    Dictionary state = (weather_editor ? _view_state(root) : Dictionary(root->get_meta(WEATHER_META, Dictionary()))).duplicate(true);
+    state["active"] = "";
+    _weather_commit(state);
+}
+
+void EDF6NativeMapSelectionPlugin::_weather_save() {
+    auto *root = ObjectDB::get_instance<EDF6MapProject3D>(weather_root);
+    if (!root || !weather_rows->get_child_count()) return;
+    Dictionary state = (weather_editor ? _view_state(root) : Dictionary(root->get_meta(WEATHER_META, Dictionary()))).duplicate(true);
+    Dictionary saved = state.get("saved", Dictionary());
+    const String name = weather_name->get_text().strip_edges();
+    const Dictionary item = weather_source->get_item_metadata(weather_source->get_selected());
+    if (name.is_empty() || !name.is_valid_filename() || (saved.has(name) && item.get("name", "") != name)) {
+        weather_status->set_text("Choose an unused name, or select the saved variant to update it.");
+        return;
+    }
+    const Dictionary changes = _weather_changes();
+    if (!weather_editor && changes.is_empty()) {
+        weather_status->set_text("Change at least one value or select Use originals.");
+        return;
+    }
+    if (FileAccess::get_sha256(item["path"]) != String(weather_rows->get_meta("sha256"))) {
+        weather_status->set_text("Source changed. Reopen this profile.");
+        return;
+    }
+    Dictionary variant;
+    variant["name"] = name;
+    variant["preset"] = item["preset"];
+    variant["sha256"] = weather_rows->get_meta("sha256");
+    variant["values"] = changes;
+    saved[name] = variant;
+    state["saved"] = saved;
+    state["active"] = name;
+    _weather_commit(state);
 }
 
 void EDF6NativeMapSelectionPlugin::_begin_build_native_copy() {
@@ -1209,7 +1769,7 @@ void EDF6NativeMapSelectionPlugin::_fork_confirmed() {
         return;
     }
     List<String> material_args;
-    if (!EDF6NativeMaterialEditor::write_edits(root, forks.path_join("." + name), material_args, error)) {
+    if (!EDF6NativeMaterialEditor::write_edits(root, forks.path_join("." + name), material_args, error, edits.placement_indices)) {
         _refuse("Native copy: " + error.substr(0, 140));
         _fork_report("Build Map Copy: refused", "No files were written.\n\n" + error);
         _nb25_report_editor_refusal(error);
@@ -1232,6 +1792,21 @@ void EDF6NativeMapSelectionPlugin::_fork_confirmed() {
     args.push_back("--fork-family"); args.push_back(name);
     args.push_back("--output-dir"); args.push_back(fork_output_dir);
     args.push_back("--k8-patch"); args.push_back(k8);
+    const Dictionary weather_state = root->get_meta(WEATHER_META, Dictionary());
+    const String active_weather = weather_state.get("active", "");
+    if (!active_weather.is_empty()) {
+        const Dictionary saved = weather_state.get("saved", Dictionary());
+        const String path = forks.path_join("." + name + ".weather.json");
+        Ref<FileAccess> file = FileAccess::open(path, FileAccess::WRITE);
+        if (!saved.has(active_weather) || file.is_null() || !file->store_string(JSON::stringify(saved[active_weather], " ", true, true))) {
+            _refuse("Could not export the active weather variant.");
+            _nb25_report_problems("Weather", "Could not export the active weather variant.", Array());
+            return;
+        }
+        file->close();
+        args.push_back("--weather-variant");
+        args.push_back(path);
+    }
     if (edits.added > 0) { args.push_back("--duplicates"); args.push_back(dup); }
     if (!field_args.is_empty()) {
         for (const String &arg : field_args) args.push_back(arg);
@@ -1254,7 +1829,9 @@ void EDF6NativeMapSelectionPlugin::_fork_confirmed() {
     const String stage_path = fork_result_path.get_basename() + ".stage";
     const uint64_t started = OS::get_singleton()->get_ticks_msec();
     while (OS::get_singleton()->is_process_running(fork_pid)) {
-        const String stage = FileAccess::exists(stage_path) ? FileAccess::get_file_as_string(stage_path) : String();
+        // The worker replaces this optional progress file while we poll it.
+        Error stage_error;
+        const String stage = FileAccess::get_file_as_string(stage_path, &stage_error);
         EDF6Progress::report(vformat("%s (%d s)", stage.is_empty() ? String("Starting") : stage.substr(stage.find_char(32) + 1),
                 int((OS::get_singleton()->get_ticks_msec() - started) / 1000)), stage.to_float());
         OS::get_singleton()->delay_usec(50000);

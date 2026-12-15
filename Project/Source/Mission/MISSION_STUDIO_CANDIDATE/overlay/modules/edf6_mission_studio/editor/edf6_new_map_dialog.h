@@ -31,6 +31,7 @@ class EDF6NewMapDialog : public ConfirmationDialog {
 	SpinBox *cave_height_spin = nullptr;
 	SpinBox *cave_tunnel_spin = nullptr;
 	SpinBox *cave_roughness_spin = nullptr;
+	SpinBox *cave_waves_spin = nullptr;
 	SpinBox *cave_seed_spin = nullptr;
 	SpinBox *cave_rocks_spin = nullptr;
 	Vector<Control *> surface_rows;

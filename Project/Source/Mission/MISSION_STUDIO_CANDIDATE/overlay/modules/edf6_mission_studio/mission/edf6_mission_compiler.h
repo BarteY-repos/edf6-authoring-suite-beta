@@ -218,6 +218,7 @@ public:
         String story_window_result_ref, story_window_handle_ref;
         String story_window_function = "WhiteOutMessage";
         String story_window_seconds_expression = "2", story_window_vertical_expression = "25";
+        bool story_window_direct = false;
         String story_window_text_key, story_window_text_duration_expression = "3";
         String special_native_function;
         String special_native_call_style = "receiver";

@@ -198,6 +198,52 @@ def species_options(fmb: bytes, installed=()):
     return options
 
 
+def single_tree(fmb, heights, group_index, species, x, z, height_at, installed):
+    """Use one unreferenced jitter record, never move an existing plant."""
+    groups, jitters = _groups(fmb)
+    _validate_stamp_layout(fmb, groups, jitters)
+    eligible = _eligible(fmb, groups, installed)
+    if not 0 <= group_index < len(groups) or (group_index, species) not in eligible:
+        raise FieldPlantsError("choose an installed tree")
+    group = groups[group_index]
+    cell, cols, rows, ox, oz, _, kinds, offsets, _ = group
+    if not all(map(math.isfinite, (x, z))) or not (ox <= x < ox + cols*cell and oz <= z < oz + rows*cell):
+        raise FieldPlantsError("tree coordinates outside the planting grid")
+    u, v = (x-ox)/cell, (z-oz)/cell
+    at = int(v)*cols + int(u)
+    if fmb[kinds+at] != 255:
+        raise FieldPlantsError("this tree cell is occupied; erase the old tree first")
+    used, ordinal, count = set(), 0, 0
+    for g, (_, w, h, _, _, _, k, j, _) in enumerate(groups):
+        for i in range(w*h):
+            if fmb[k+i] != 255:
+                used.add(fmb[j+i])
+                count += 1
+                ordinal += (g, i) < (group_index, at)
+    if count != len(heights) or not all(map(math.isfinite, heights)):
+        raise FieldPlantsError("invalid plant heights")
+    dx, dz = struct.unpack("<ff", struct.pack("<ff", u-int(u), v-int(v)))
+    slot = next((i for i, t in enumerate(jitters) if t[1:3] == (dx, dz)), None)
+    if slot is None:
+        slot = next((i for i in range(255, -1, -1) if i not in used), None)
+    if slot is None:
+        raise FieldPlantsError("all 256 offsets are in use; no existing plant was moved")
+    turn, _, _, size = jitters[slot]
+    record = (turn, dx, dz, size)
+    actual = _position(group, at, record)
+    y = height_at({ordinal: actual}).get(ordinal)
+    if y is None or not math.isfinite(y):
+        raise FieldPlantsError("no unambiguous terrain height at this point")
+    out = bytearray(fmb)
+    table = struct.unpack_from("<I", fmb, 24)[0]
+    struct.pack_into("<4f", out, table + 16*slot, *record)
+    out[kinds+at], out[offsets+at] = species, slot
+    result = list(heights)
+    result.insert(ordinal, y)
+    return bytes(out), result, {"changed": 1, "plants": len(result),
+                                "position": [actual[0], y, actual[1]], "installed_species": sorted(eligible)}
+
+
 def stamp(fmb: bytes, heights, group_index: int, species: int, center, radius: float,
           density: float, height_at, installed=()):
     """Plant/replace or erase (-1) a single group inside a circle.

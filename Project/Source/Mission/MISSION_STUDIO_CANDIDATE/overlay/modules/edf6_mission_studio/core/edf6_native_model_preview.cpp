@@ -189,13 +189,14 @@ Ref<EDF6NativeModelPreview> EDF6NativeModelPreview::load_unit_model(const Dictio
     Vector<uint8_t> model, rab_raw;
     EDF6RabCore::FileInfo rab;
     rab.valid = true;
-    if (!rab_path.is_empty()) {
-        if (!_read_file_bytes(rab_path, rab_raw, preview->error)) return preview;
+    if (p_sources.has("archive_bytes")) rab_raw = p_sources["archive_bytes"];
+    if (!rab_path.is_empty() || !rab_raw.is_empty()) {
+        if (rab_raw.is_empty() && !_read_file_bytes(rab_path, rab_raw, preview->error)) return preview;
         rab = EDF6RabCore::parse(rab_raw);
         if (!rab.valid) { preview->error = rab.error; return preview; }
     }
     if (model_path.is_empty()) {
-        if (rab_path.is_empty()) return preview;
+        if (rab_raw.is_empty()) return preview;
         const String hint = p_sources.get("rab_entry", String());
         int model_index = -1;
         if (!hint.is_empty()) model_index = EDF6RabCore::find_entry_exact(rab, hint, false);

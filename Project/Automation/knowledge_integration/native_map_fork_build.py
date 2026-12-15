@@ -52,6 +52,45 @@ import native_field_materials as nfmat  # noqa: E402
 from map_family_identity import MapFamilyIdentityError, validate_map_family  # noqa: E402
 import workspace_manifest as wm  # noqa: E402
 
+def _mad_body_prefixes(mad_path: Path) -> set[str]:
+    nc = nfm._tool("native_cache_v2")
+    names = nc._body_rows(nc.TagReader(nc.load_mad_payload(mad_path)))[2]
+    return {n.split(".", 1)[0].casefold() for n in names if n}
+
+
+def _variant_bodies(mad: bytes, source_mad: Path, report: list, work_parent: Path) -> tuple[bytes, dict]:
+    """Beta 0.9 P3: a model variant collides like its model. The bodies `<model>.<node>` of the
+    source MAD are added once more as `<variant>.<node>`; nothing else of the MAD changes.
+    Two variants of one model copy the same bodies, so every variant is its own import step."""
+    nc, mi = nfm._tool("native_cache_v2"), nfm._tool("mad_import")
+    source_names = nc._body_rows(nc.TagReader(nc.load_mad_payload(source_mad)))[2]
+    counts = {}
+    with tempfile.TemporaryDirectory(prefix=".variant-bodies-", dir=str(work_parent)) as tmp:
+        current = Path(tmp) / "BASE.MAD"
+        current.write_bytes(mad)
+        expected = list(nc._body_rows(nc.TagReader(nc.load_mad_payload(current)))[2])
+        step = 0
+        for row in report:
+            for old, new in sorted((row.get("bodies") or {}).items()):
+                found = [i for i, n in enumerate(source_names) if n.split(".", 1)[0].casefold() == old.casefold()]
+                if not found:
+                    raise ValueError(f"{row['name']}: the map has no collision body {old}")
+                names = {i: new + source_names[i][len(old):] for i in found}
+                step += 1
+                out = Path(tmp) / f"STEP{step}.MAD"
+                rep = mi.import_native_bodies(authored_mad=current, native_mad=source_mad, source_body_indices=found,
+                                              out=out, body_names=names, retail_target=True)
+                if rep["imported_body_count"] != len(found):
+                    raise ValueError(f"{row['name']}: not every collision body was copied")
+                expected += list(names.values())
+                counts[row["name"]] = counts.get(row["name"], 0) + len(found)
+                current = out
+        after = nc._body_rows(nc.TagReader(nc.load_mad_payload(current)))[2]
+        if sorted(after) != sorted(expected):
+            raise ValueError("the collision file does not have the expected variant bodies")
+        return current.read_bytes(), counts
+
+
 SCHEMA = "EDF6_NATIVE_MAP_FORK_RECEIPT_V1"
 BUILD_MODE = "native_fork_v1"
 MAX_FILE_BYTES = 1024 * 1024 * 1024
@@ -543,13 +582,79 @@ def _edit_field(mac: bytes, heights, paint, fork: str, taken: set[str], dependen
             "paint": painted, "writer": {k: v for k, v in writer.items() if k != "edits"}}, mac
 
 
+def profile_copy(mae, preset, variant):
+    """Update only independently addressable numeric values in weathers.dsgo."""
+    import math
+    import copy
+    import importlib
+    weather_dir = str(MAP_TOOLS / "Backend" / "Backends" / "weather_source_v1")
+    if weather_dir not in sys.path:
+        sys.path.insert(0, weather_dir)
+    parser = importlib.import_module("weather_dsgo")
+    if variant.get("sha256") != _sha(mae):
+        raise ForkError("Weather source changed. Save the profile again.")
+    blocks = [b.payload for b in nfm._modules()[3](mae)[1] if b.name.casefold() == "weathers.dsgo"]
+    if len(blocks) != 1 or not blocks[0] or mae.count(blocks[0]) != 1:
+        raise ForkError("Weather archive has no unique editable DSGO block")
+    blob = blocks[0]
+    doc = parser.parse_dsgo(blob, number_base=0)[0]
+    expected = copy.deepcopy(doc)
+    def named(node, name):
+        matches = [v for v in node["variables"] if v.get("name", "").casefold() == name.casefold()]
+        if len(matches) != 1:
+            raise ForkError(f"Missing or ambiguous weather field {name}")
+        return matches[0]
+    profile = named(expected, preset)["value"]
+    allowed = {"_wind": (0, 1000), "_farClipZ": (1, 1000000), "_distantFarClipZ": (1, 1000000)}
+    for fog in ("_fog", "_brightnessFog"):
+        allowed.update({fog+"/0": (0, 1000000), fog+"/2": (0.01, 16), fog+"/3": (0.001, 1000000)})
+        for i in range(4):
+            allowed[f"{fog}/1/{i}"] = (0, 1 if i == 3 else 16)
+    for i in range(3):
+        allowed[f"_ambient/{i}"] = (0, 16)
+        allowed[f"_sky/0/{i}"] = (0, 16)
+    for light in range(4):
+        for part in range(3):
+            for channel in range(3):
+                allowed[f"_lights/{light}/{part}/{channel}"] = (-16 if part == 2 else 0, 16)
+    data = bytearray(blob)
+    used = set()
+    values = variant["values"]
+    if not isinstance(values, dict) or not values:
+        raise ForkError("Empty weather variant")
+    for path, number in values.items():
+        if path not in allowed or type(number) not in (int, float) or not math.isfinite(number):
+            raise ForkError(f"Unsupported numeric weather field {path}")
+        lo, hi = allowed[path]
+        if not lo <= number <= hi:
+            raise ForkError(f"Weather value outside supported range for {path}")
+        name, *steps = path.split("/")
+        node = named(profile, name)
+        for step in steps:
+            node = node["value"][int(step)]
+        off = node.get("number_offset")
+        if node["type"] != "double" or off is None or off in used:
+            raise ForkError(f"Invalid or shared weather value {path}")
+        used.add(off)
+        node["value"] = number
+        struct.pack_into("<d" if profile["endian"] == "LE" else ">d", data, off, number)
+    for i in range(4):
+        if any(path.startswith(f"_lights/{i}/2/") for path in values):
+            direction = named(profile, "_lights")["value"][i]["value"][2]["value"]
+            if sum(v["value"]**2 for v in direction[:3]) <= 1e-6:
+                raise ForkError("A light direction cannot be zero")
+    if parser.parse_dsgo(bytes(data), number_base=0)[0] != expected:
+        raise ForkError("A different weather field changed during verification")
+    return mae.replace(blob, bytes(data), 1)
+
+
 def build_fork(source_dir: Path, source_family: str, fork_family: str, output_dir: Path, *,
                k8_patch: Path | None = None, duplicates: Path | None = None, weather: list[str] | None = None,
                reserved_families: set[str] | None = None, unsupported_intents: list[Path] | None = None,
                display_name: str = "", field_heights=None, field_paint=None, fmb_tool_root: Path | None = None,
                field_fmb_dir: Path | None = None, rab_edits: Path | None = None,
                foreign_models: Path | None = None, game_dir: Path | None = None,
-               mdb_ground_edits: Path | None = None, progress=lambda fraction, text: None) -> dict:
+               mdb_ground_edits: Path | None = None, weather_variant: Path | None = None, progress=lambda fraction, text: None) -> dict:
     source_dir = Path(source_dir).resolve()
     output_dir = Path(output_dir).resolve()
     with _stage("input"):
@@ -699,6 +804,16 @@ def build_fork(source_dir: Path, source_family: str, fork_family: str, output_di
             nav_report = {"error": str(exc)}
     for field in fields:
         field.pop("nav")
+    variant_rab, variant_report = None, []
+    if material_edits and material_edits.get("variants"):
+        try:
+            if material_edits.get("source_mac_sha256", "").lower() != mac_sha:
+                raise nre.RabEditError("variant bindings belong to another MAC")
+            source_rab = foreign["rab"] if foreign else _read(srcset["core"]["RAB"])
+            mac, variant_rab, material_edits, variant_report = nre.variants(
+                mac, source_rab, material_edits, _mad_body_prefixes(srcset["core"]["MAD"]))
+        except (ValueError, KeyError, TypeError, IndexError, struct.error) as exc:
+            raise ForkError(f"model variant refused: {exc}", stage="materials") from exc
     placements = _placements(mac)
     stored_placements = _placements(_read(srcset["core"]["MAC"]))
 
@@ -719,6 +834,8 @@ def build_fork(source_dir: Path, source_family: str, fork_family: str, output_di
             progress(0.35 if ext == "MAD" else 0.6, "Rebuilding collision" if ext == "MAD" else "Writing models and textures")
             source_data = _read(srcset["core"][ext])
             data = foreign["rab"] if foreign and ext == "RAB" else source_data
+            if ext == "RAB" and variant_rab is not None:
+                data = variant_rab
             if ext == "RAB" and any("enkei" not in n for n in dependencies["mac_field_fmb"]):
                 # The terrain textures are named after the map, so every renamed Field map needs them.
                 try:
@@ -764,6 +881,13 @@ def build_fork(source_dir: Path, source_family: str, fork_family: str, output_di
                     data = _read(made)
                 except (nfm.ForeignModelError, ValueError, KeyError, OSError, struct.error) as exc:
                     raise ForkError(f"collision of models of other maps refused: {exc}", stage="collision") from exc
+            if ext == "MAD" and any(row.get("bodies") for row in variant_report):
+                try:
+                    data, variant_bodies = _variant_bodies(data, srcset["core"]["MAD"], variant_report, output_dir.parent)
+                except (ValueError, KeyError, OSError, struct.error) as exc:
+                    raise ForkError(f"collision of model variants refused: {exc}", stage="collision") from exc
+                for row in variant_report:
+                    row["collision_bodies"] = variant_bodies.get(row["name"], 0)
             put(f"{fork}.{ext}", data, srcset["core"][ext].name, _sha(source_data))
         for field in fields:
             put(field["fmb_file"], field.pop("fmb_bytes"), field["source_fmb"], field["source_fmb_sha256"])
@@ -818,10 +942,21 @@ def build_fork(source_dir: Path, source_family: str, fork_family: str, output_di
                     nfm.local_sources(foreign_doc) if foreign_doc else {})
         for suffix, path in sorted(srcset["nav"].items()):
             put(f"{fork}.{suffix}", nav_files[suffix], path.name, _sha(nav_source[suffix]))
+        profile = None
+        if weather_variant:
+            profile = json.loads(Path(weather_variant).read_text(encoding="utf-8-sig"))
+            if not isinstance(profile, dict) or profile.get("preset") not in srcset["weather"]:
+                raise ForkError("The chosen weather preset does not exist on this map")
         for preset, parts in sorted(srcset["weather"].items()):
             for ext, path in sorted(parts.items()):
                 data = _read(path)
-                put(f"{fork}_{preset}.{ext}", data, path.name, _sha(data))
+                source_sha = _sha(data)
+                if ext == "MAE" and profile and profile["preset"] == preset:
+                    try:
+                        data = profile_copy(data, preset, profile)
+                    except (KeyError, ValueError, IndexError, TypeError, struct.error) as exc:
+                        raise ForkError(f"Weather variant refused: {exc}") from exc
+                put(f"{fork}_{preset}.{ext}", data, path.name, source_sha)
 
         progress(0.85, "Writing the map description")
         asset_ids: dict[str, str] = {}
@@ -915,6 +1050,8 @@ def build_fork(source_dir: Path, source_family: str, fork_family: str, output_di
             "more_field_terrain": fields[1:],
             "field_textures": texture_aliases,
             "material_edits": material_report,
+            "model_variants": variant_report,
+            "weather_variant": profile,
             "collision_state": ("FIELD_SHAPE_REBUILT_OFFLINE" if sculpted else "UNCHANGED_SOURCE"),
             "weather_presets": sorted(srcset["weather"]),
             "base_installation_dependencies": dependencies,
@@ -965,7 +1102,7 @@ def build_fork(source_dir: Path, source_family: str, fork_family: str, output_di
             "materials": {k: material_report[k] for k in ("parameters", "textures")} if material_report else None,
             "placements": len(placements), "weather_presets": sorted(srcset["weather"]),
             "field_terrain": ({"fmb_file": fields[0]["fmb_file"], "new_stem": fields[0]["new_stem"],
-                               "height_points": sum(f["writer"].get("height_points", 0) for f in fields),
+                               "height_points": sum(f["writer"].get("height_points", f["writer"].get("xyz_points", 0)) for f in fields),
                                "paint_points": sum((f["paint"] or {}).get("paint_points", 0) for f in fields)} if fields else None)}
 
 
@@ -983,6 +1120,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--display-name", default="")
     ap.add_argument("--field-heights", type=Path, action="append", help="F2 Field height edit (edf6_native_field_height_points_v1) or 3D cave edit (edf6_native_field_xyz_points_v1)")
     ap.add_argument("--field-paint", type=Path, action="append", help="P3b Field paint edit (edf6_native_field_paint_v1)")
+    ap.add_argument("--weather-variant", type=Path)
     ap.add_argument("--rab-edits", type=Path, help="NB-3.4 material parameters and textures (edf6_native_rab_edits_v1)")
     ap.add_argument("--foreign-models", type=Path, help="models of other maps (edf6-native-foreign-intents-v1)")
     ap.add_argument("--mdb-ground-edits", type=Path, help="P3c MDB ground sculpt edits JSON")
@@ -1012,7 +1150,7 @@ def main(argv: list[str] | None = None) -> int:
                             field_heights=args.field_heights, field_paint=args.field_paint, fmb_tool_root=args.fmb_tool_root,
                             field_fmb_dir=args.field_fmb_dir, rab_edits=args.rab_edits,
                             foreign_models=args.foreign_models, game_dir=args.game_dir,
-                           mdb_ground_edits=args.mdb_ground_edits, progress=progress)
+                           mdb_ground_edits=args.mdb_ground_edits, weather_variant=args.weather_variant, progress=progress)
     except (ForkError, wm.WorkspaceManifestError, OSError, json.JSONDecodeError) as exc:
         result = refusal(exc)
     except Exception as exc:  # noqa: BLE001 - a fault of the tools: said with its step and place, never a silent end

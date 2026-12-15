@@ -270,9 +270,14 @@ EDF6FieldSculptCore::Hit EDF6FieldSculptCore::raycast(const Vector3 &p_origin, c
 			}
 			const real_t d = p_origin.distance_to(at);
 			if (d < best.distance) {
+				const Vector3 n = (p1 - p0).cross(p2 - p0) * normal_sign;
+				// A cave seen from outside shows its floor through the ceiling, which is drawn from below only.
+				// The brush must land on what is seen, not on the unseen side of the ceiling.
+				if (mesh_3d && n.dot(dir) > 0.0) {
+					continue;
+				}
 				best.distance = d;
 				best.position = at;
-				const Vector3 n = (p1 - p0).cross(p2 - p0) * normal_sign;
 				best.normal = n.is_zero_approx() ? Vector3(0, 1, 0) : n.normalized();
 				best.valid = true;
 			}
@@ -419,8 +424,208 @@ bool EDF6FieldSculptCore::ground_change(real_t p_x, real_t p_z, const HashMap<ui
 	return false;
 }
 
+// Keeps the corners of a wall together when moving them would squash or fold it.
+void EDF6FieldSculptCore::_keep_walls(const LocalVector<uint32_t> &p_ids, LocalVector<float> &r_next) const {
+	if (!vertical_tris.is_empty()) {
+		HashMap<uint32_t, uint32_t> slot;
+		HashSet<uint32_t> walls;
+		for (uint32_t i = 0; i < p_ids.size(); i++) {
+			slot.insert(p_ids[i], i);
+			for (uint32_t a = adjacency_start[p_ids[i]]; a < adjacency_start[p_ids[i] + 1]; a++) {
+				if (vertical_tris.has(adjacency[a])) {
+					walls.insert(adjacency[a]);
+				}
+			}
+		}
+		for (bool again = !walls.is_empty(); again;) {
+			again = false;
+			for (uint32_t t : walls) {
+				Vector3 old_p[3], new_p[3];
+				for (int k = 0; k < 3; k++) {
+					const uint32_t id = tri_points[t * 3 + k];
+					old_p[k] = new_p[k] = points[id].position;
+					old_p[k].y = points[id].original_y;
+					if (HashMap<uint32_t, uint32_t>::ConstIterator s = slot.find(id)) {
+						new_p[k].y = r_next[s->value];
+					}
+				}
+				const Vector3 before = (old_p[1] - old_p[0]).cross(old_p[2] - old_p[0]);
+				const Vector3 after = (new_p[1] - new_p[0]).cross(new_p[2] - new_p[0]);
+				// Same rule as the FMB writer, with a margin.
+				if (after.length_squared() >= before.length_squared() * (real_t)0.06 && before.dot(after) > 0.0) {
+					continue;
+				}
+				for (int k = 0; k < 3; k++) {
+					const uint32_t id = tri_points[t * 3 + k];
+					HashMap<uint32_t, uint32_t>::ConstIterator s = slot.find(id);
+					if (s && r_next[s->value] != points[id].position.y) {
+						r_next[s->value] = points[id].position.y;
+						again = true;
+					}
+				}
+			}
+		}
+	}
+}
+
+AABB EDF6FieldSculptCore::get_bounds() const {
+	AABB box;
+	for (uint32_t i = 0; i < points.size(); i++) {
+		if (i == 0) {
+			box.position = points[i].position;
+		} else {
+			box.expand_to(points[i].position);
+		}
+	}
+	return box;
+}
+
+void EDF6FieldSculptCore::raster(int p_width, int p_height, LocalVector<float> &r_heights) const {
+	r_heights.resize(uint32_t(p_width) * p_height);
+	for (float &h : r_heights) {
+		h = NAN;
+	}
+	const AABB box = get_bounds();
+	const double sx = (p_width - 1) / double(box.size.x), sz = (p_height - 1) / double(box.size.z);
+	for (uint32_t t = 0; t + 2 < tri_points.size(); t += 3) {
+		double x[3], z[3], y[3];
+		for (int k = 0; k < 3; k++) {
+			const Vector3 &p = points[tri_points[t + k]].position;
+			x[k] = (double(p.x) - box.position.x) * sx;
+			z[k] = (double(p.z) - box.position.z) * sz;
+			y[k] = p.y;
+		}
+		const double det = (z[1] - z[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (z[0] - z[2]);
+		if (Math::abs(det) < 1e-9) {
+			continue; // a wall has no area from above
+		}
+		const int x1 = MIN(p_width - 1, int(Math::floor(MAX(x[0], MAX(x[1], x[2])) + 1e-4)));
+		const int z1 = MIN(p_height - 1, int(Math::floor(MAX(z[0], MAX(z[1], z[2])) + 1e-4)));
+		for (int row = MAX(0, int(Math::ceil(MIN(z[0], MIN(z[1], z[2])) - 1e-4))); row <= z1; row++) {
+			for (int col = MAX(0, int(Math::ceil(MIN(x[0], MIN(x[1], x[2])) - 1e-4))); col <= x1; col++) {
+				const double u = ((z[1] - z[2]) * (col - x[2]) + (x[2] - x[1]) * (row - z[2])) / det;
+				const double v = ((z[2] - z[0]) * (col - x[2]) + (x[0] - x[2]) * (row - z[2])) / det;
+				const double w = 1.0 - u - v;
+				if (MIN(u, MIN(v, w)) < -1e-3) {
+					continue;
+				}
+				const float height = u * y[0] + v * y[1] + w * y[2];
+				float &cell = r_heights[uint32_t(row) * p_width + col];
+				if (Math::is_nan(cell) || height > cell) {
+					cell = height;
+				}
+			}
+		}
+	}
+}
+
+void EDF6FieldSculptCore::offset_by_raster(const LocalVector<float> &p_delta, int p_width, int p_height, PackedFloat32Array &r_before, PackedFloat32Array &r_after) const {
+	const AABB box = get_bounds();
+	const double sx = (p_width - 1) / double(box.size.x), sz = (p_height - 1) / double(box.size.z);
+	LocalVector<uint32_t> ids;
+	LocalVector<float> next;
+	for (uint32_t id = 0; id < points.size(); id++) {
+		const Vector3 &p = points[id].position;
+		if (points[id].locked) {
+			continue;
+		}
+		const double x = (double(p.x) - box.position.x) * sx, z = (double(p.z) - box.position.z) * sz;
+		const int x0 = CLAMP(int(x), 0, p_width - 2), z0 = CLAMP(int(z), 0, p_height - 2);
+		double sum = 0.0, weight = 0.0;
+		for (int k = 0; k < 4; k++) {
+			const int cx = x0 + (k & 1), cz = z0 + (k >> 1);
+			const float value = p_delta[uint32_t(cz) * p_width + cx];
+			const double share = (1.0 - Math::abs(x - cx)) * (1.0 - Math::abs(z - cz));
+			if (!Math::is_nan(value) && share > 0.0) { // no ground in this cell
+				sum += value * share;
+				weight += share;
+			}
+		}
+		if (weight > 0.0 && sum != 0.0) {
+			ids.push_back(id);
+			next.push_back(p.y + sum / weight);
+		}
+	}
+	_keep_walls(ids, next);
+	for (uint32_t i = 0; i < ids.size(); i++) {
+		const Vector3 &p = points[ids[i]].position;
+		if (next[i] != p.y) {
+			r_before.append_array({ p.x, p.z, p.y });
+			r_after.append_array({ p.x, p.z, next[i] });
+		}
+	}
+}
+
+Vector3 EDF6FieldSculptCore::_brush_points_3d(const Vector3 &p_center, const Vector3 &p_normal, real_t p_radius, LocalVector<uint32_t> &r_ids, LocalVector<real_t> &r_facing) const {
+	LocalVector<uint32_t> ball;
+	_points_in_radius_3d(p_center, p_radius, ball);
+	HashMap<uint32_t, Vector3> normals;
+	const real_t near = p_radius * (real_t)0.35;
+	Vector3 facing = p_normal.normalized() * (real_t)0.001;
+	for (uint32_t id : ball) {
+		const Vector3 n = _point_normal(id);
+		normals.insert(id, n);
+		if (points[id].position.distance_to(p_center) < near && n.dot(p_normal) > 0.0) {
+			facing += n; // one triangle of rough rock says little about the wall
+		}
+	}
+	facing.normalize();
+	auto weight = [&](uint32_t p_id) -> real_t {
+		HashMap<uint32_t, Vector3>::ConstIterator n = normals.find(p_id);
+		return n ? CLAMP((n->value.dot(facing) + (real_t)0.2) / (real_t)0.7, (real_t)0.0, (real_t)1.0) : (real_t)0.0;
+	};
+	uint32_t first = 0;
+	real_t best = 1e20;
+	for (uint32_t id : ball) {
+		const real_t d = points[id].position.distance_squared_to(p_center);
+		if (d < best && weight(id) > 0.0) {
+			best = d;
+			first = id;
+		}
+	}
+	if (best == (real_t)1e20) {
+		return facing;
+	}
+	HashSet<uint32_t> seen;
+	seen.insert(first);
+	r_ids.push_back(first);
+	for (uint32_t i = 0; i < r_ids.size(); i++) {
+		const uint32_t id = r_ids[i];
+		r_facing.push_back(weight(id));
+		for (uint32_t a = adjacency_start[id]; a < adjacency_start[id + 1]; a++) {
+			for (int k = 0; k < 3; k++) {
+				const uint32_t other = tri_points[adjacency[a] * 3 + k];
+				if (!seen.has(other) && weight(other) > 0.0) {
+					seen.insert(other);
+					r_ids.push_back(other);
+				}
+			}
+		}
+	}
+	return facing;
+}
+
+// Smooth noise, about -1..1. It hangs on the place, so a second stroke makes the same folds deeper.
+real_t EDF6FieldSculptCore::_waves(const Vector3 &p_at, real_t p_length) {
+	real_t sum = 0.0;
+	const real_t lengths[2] = { p_length, p_length * (real_t)0.45 }, shares[2] = { 1.1, 0.4 };
+	for (int octave = 0; octave < 2; octave++) {
+		const Vector3 q = p_at / lengths[octave];
+		const Vector3 base = q.floor();
+		Vector3 t = q - base;
+		t = t * t * (Vector3(3, 3, 3) - t * 2.0);
+		for (int corner = 0; corner < 8; corner++) {
+			const Vector3i o(corner & 1, (corner >> 1) & 1, corner >> 2);
+			const uint32_t h = HashMapHasherDefault::hash(Vector3i(base) + o + Vector3i(0, octave * 7919, 0));
+			const real_t value = real_t(hash_murmur3_one_32(h) & 0xFFFF) / (real_t)32767.5 - (real_t)1.0;
+			sum += shares[octave] * value * (o.x ? t.x : 1.0 - t.x) * (o.y ? t.y : 1.0 - t.y) * (o.z ? t.z : 1.0 - t.z);
+		}
+	}
+	return sum;
+}
+
 void EDF6FieldSculptCore::dab(Tool p_tool, const Vector3 &p_center, real_t p_radius, real_t p_amount, real_t p_flatten_y,
-		HashSet<uint32_t> &r_changed, HashMap<uint32_t, float> &r_before) {
+		HashSet<uint32_t> &r_changed, HashMap<uint32_t, float> &r_before, real_t p_wave) {
 	if (p_radius <= 0.0 || !Math::is_finite(p_amount)) {
 		return;
 	}
@@ -445,6 +650,9 @@ void EDF6FieldSculptCore::dab(Tool p_tool, const Vector3 &p_center, real_t p_rad
 			case TOOL_LOWER:
 				next[i] -= weight * p_amount;
 				break;
+			case TOOL_WAVES:
+				next[i] += weight * p_amount * _waves(Vector3(p.position.x, 0, p.position.z), p_wave);
+				break;
 			case TOOL_FLATTEN:
 				next[i] = Math::lerp((real_t)next[i], p_flatten_y, blend);
 				break;
@@ -468,47 +676,7 @@ void EDF6FieldSculptCore::dab(Tool p_tool, const Vector3 &p_center, real_t p_rad
 				break;
 		}
 	}
-	// Keep the corners of a wall together when moving them would squash or fold it.
-	if (!vertical_tris.is_empty()) {
-		HashMap<uint32_t, uint32_t> slot;
-		HashSet<uint32_t> walls;
-		for (uint32_t i = 0; i < ids.size(); i++) {
-			slot.insert(ids[i], i);
-			for (uint32_t a = adjacency_start[ids[i]]; a < adjacency_start[ids[i] + 1]; a++) {
-				if (vertical_tris.has(adjacency[a])) {
-					walls.insert(adjacency[a]);
-				}
-			}
-		}
-		for (bool again = !walls.is_empty(); again;) {
-			again = false;
-			for (uint32_t t : walls) {
-				Vector3 old_p[3], new_p[3];
-				for (int k = 0; k < 3; k++) {
-					const uint32_t id = tri_points[t * 3 + k];
-					old_p[k] = new_p[k] = points[id].position;
-					old_p[k].y = points[id].original_y;
-					if (HashMap<uint32_t, uint32_t>::ConstIterator s = slot.find(id)) {
-						new_p[k].y = next[s->value];
-					}
-				}
-				const Vector3 before = (old_p[1] - old_p[0]).cross(old_p[2] - old_p[0]);
-				const Vector3 after = (new_p[1] - new_p[0]).cross(new_p[2] - new_p[0]);
-				// Same rule as the FMB writer, with a margin.
-				if (after.length_squared() >= before.length_squared() * (real_t)0.06 && before.dot(after) > 0.0) {
-					continue;
-				}
-				for (int k = 0; k < 3; k++) {
-					const uint32_t id = tri_points[t * 3 + k];
-					HashMap<uint32_t, uint32_t>::ConstIterator s = slot.find(id);
-					if (s && next[s->value] != points[id].position.y) {
-						next[s->value] = points[id].position.y;
-						again = true;
-					}
-				}
-			}
-		}
-	}
+	_keep_walls(ids, next);
 	for (uint32_t i = 0; i < ids.size(); i++) {
 		Point &p = points[ids[i]];
 		if (next[i] != p.position.y && Math::is_finite(next[i])) {
@@ -519,13 +687,57 @@ void EDF6FieldSculptCore::dab(Tool p_tool, const Vector3 &p_center, real_t p_rad
 	}
 }
 
-void EDF6FieldSculptCore::dab_3d(Tool p_tool, const Vector3 &p_center, const Vector3 &p_flatten_pos, const Vector3 &p_flatten_normal,
-		real_t p_radius, real_t p_amount, HashSet<uint32_t> &r_changed, HashMap<uint32_t, Vector3> &r_before) {
+void EDF6FieldSculptCore::_keep_faces_3d(const LocalVector<uint32_t> &p_ids, LocalVector<Vector3> &r_next) const {
+	HashMap<uint32_t, uint32_t> slot;
+	HashSet<uint32_t> check;
+	for (uint32_t i = 0; i < p_ids.size(); i++) {
+		slot.insert(p_ids[i], i);
+		if (r_next[i] != points[p_ids[i]].position) {
+			for (uint32_t a = adjacency_start[p_ids[i]]; a < adjacency_start[p_ids[i] + 1]; a++) {
+				check.insert(adjacency[a]);
+			}
+		}
+	}
+	while (!check.is_empty()) {
+		HashSet<uint32_t> again;
+		for (uint32_t t : check) {
+			Vector3 old_p[3], new_p[3];
+			for (int k = 0; k < 3; k++) {
+				const uint32_t id = tri_points[t * 3 + k];
+				HashMap<uint32_t, uint32_t>::ConstIterator s = slot.find(id);
+				old_p[k] = points[id].original_position;
+				new_p[k] = s ? r_next[s->value] : points[id].position;
+			}
+			const Vector3 before = (old_p[1] - old_p[0]).cross(old_p[2] - old_p[0]);
+			const Vector3 after = (new_p[1] - new_p[0]).cross(new_p[2] - new_p[0]);
+			// Same rule as the FMB writer, with a margin.
+			if (after.length_squared() >= before.length_squared() * (real_t)0.06 && before.dot(after) > before.length() * after.length() * (real_t)0.02) {
+				continue;
+			}
+			for (int k = 0; k < 3; k++) {
+				const uint32_t id = tri_points[t * 3 + k];
+				HashMap<uint32_t, uint32_t>::ConstIterator s = slot.find(id);
+				if (s && r_next[s->value] != points[id].position) {
+					r_next[s->value] = points[id].position;
+					for (uint32_t a = adjacency_start[id]; a < adjacency_start[id + 1]; a++) {
+						again.insert(adjacency[a]);
+					}
+				}
+			}
+		}
+		check = again;
+	}
+}
+
+void EDF6FieldSculptCore::dab_3d(Tool p_tool, const Vector3 &p_center, const Vector3 &p_normal, const Vector3 &p_flatten_pos, const Vector3 &p_flatten_normal,
+		real_t p_radius, real_t p_amount, HashSet<uint32_t> &r_changed, HashMap<uint32_t, Vector3> &r_before,
+		real_t p_wave, const HashMap<uint32_t, Vector3> *p_stroke_start) {
 	if (p_radius <= 0.0 || !Math::is_finite(p_amount)) {
 		return;
 	}
 	LocalVector<uint32_t> ids;
-	_points_in_radius_3d(p_center, p_radius, ids);
+	LocalVector<real_t> facing;
+	const Vector3 wall = _brush_points_3d(p_center, p_normal, p_radius, ids, facing);
 	LocalVector<Vector3> next;
 	next.resize(ids.size());
 	const Vector3 flat_n = p_flatten_normal.is_zero_approx() ? Vector3(0, 1, 0) : p_flatten_normal.normalized();
@@ -536,8 +748,8 @@ void EDF6FieldSculptCore::dab_3d(Tool p_tool, const Vector3 &p_center, const Vec
 			continue;
 		}
 		const real_t d = p.position.distance_to(p_center) / p_radius;
-		const real_t t = 1.0 - d;
-		const real_t weight = t * t * (3.0 - 2.0 * t);
+		const real_t t = MAX((real_t)0.0, (real_t)1.0 - d);
+		const real_t weight = t * t * (3.0 - 2.0 * t) * facing[i];
 		const real_t blend = CLAMP(weight * p_amount, (real_t)0.0, (real_t)1.0);
 		const Vector3 n = _point_normal(ids[i]);
 		switch (p_tool) {
@@ -547,6 +759,13 @@ void EDF6FieldSculptCore::dab_3d(Tool p_tool, const Vector3 &p_center, const Vec
 			case TOOL_LOWER:
 				next[i] -= n * (weight * p_amount);
 				break;
+			case TOOL_WAVES: {
+				const Vector3 to = p.position + wall * (weight * p_amount * _waves(p.original_position, p_wave)); // one way for all points: no bubbles
+				HashMap<uint32_t, Vector3>::ConstIterator start = p_stroke_start ? p_stroke_start->find(ids[i]) : HashMap<uint32_t, Vector3>::ConstIterator();
+				if (!start || to.distance_to(start->value) <= p_wave / 6.0) { // the folds of the game's caves are not deeper
+					next[i] = to;
+				}
+			} break;
 			case TOOL_FLATTEN: {
 				const real_t dist = (p.position - p_flatten_pos).dot(flat_n);
 				next[i] -= flat_n * (dist * blend);
@@ -572,6 +791,7 @@ void EDF6FieldSculptCore::dab_3d(Tool p_tool, const Vector3 &p_center, const Vec
 				break;
 		}
 	}
+	_keep_faces_3d(ids, next);
 	for (uint32_t i = 0; i < ids.size(); i++) {
 		Point &p = points[ids[i]];
 		if (next[i] != p.position && next[i].is_finite()) {
@@ -725,12 +945,19 @@ PackedFloat32Array EDF6FieldSculptCore::collect_edits() const {
 	return out;
 }
 
-bool EDF6FieldSculptCore::set_original_xyz(const Vector3 &p_orig) {
+bool EDF6FieldSculptCore::set_original_xyz(const Vector3 &p_orig, const Vector3 &p_now) {
 	HashMap<Key3D, uint32_t, Key3D>::Iterator found = point_by_xyz.find(_key3d(p_orig.x, p_orig.y, p_orig.z));
 	if (!found) {
-		return false;
+		found = point_by_xyz.find(_key3d(p_now.x, p_now.y, p_now.z));
+		if (!found) {
+			return false;
+		}
+		const uint32_t id = found->value;
+		point_by_xyz.remove(found);
+		found = point_by_xyz.insert(_key3d(p_orig.x, p_orig.y, p_orig.z), id);
 	}
 	points[found->value].original_position = p_orig;
+	points[found->value].original_y = p_orig.y;
 	return true;
 }
 

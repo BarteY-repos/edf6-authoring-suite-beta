@@ -1,6 +1,7 @@
 #include "edf6_native_material_editor.h"
 
 #include "edf6_folders.h"
+#include "../map/edf6_native_scene_transform_export.h"
 
 #ifdef TOOLS_ENABLED
 
@@ -22,6 +23,7 @@
 #include "scene/gui/dialogs.h"
 #include "scene/gui/file_dialog.h"
 #include "scene/gui/label.h"
+#include "scene/gui/line_edit.h"
 #include "scene/gui/option_button.h"
 #include "scene/gui/scroll_container.h"
 #include "scene/gui/spin_box.h"
@@ -34,6 +36,9 @@ EDF6NativeMaterialEditor *EDF6NativeMaterialEditor::singleton = nullptr;
 static const char *META = "edf6_native_material_edits_v1";
 
 void EDF6NativeMaterialEditor::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("create_variant", "name", "objects"), &EDF6NativeMaterialEditor::create_variant);
+	ClassDB::bind_method(D_METHOD("open_selection"), &EDF6NativeMaterialEditor::open_selection);
+	ClassDB::bind_method(D_METHOD("export_edits", "base"), &EDF6NativeMaterialEditor::export_edits);
 	ClassDB::bind_method(D_METHOD("set_edits", "root", "edits"), &EDF6NativeMaterialEditor::set_edits);
 	ClassDB::bind_method(D_METHOD("open_for_object", "object_id"), &EDF6NativeMaterialEditor::open_for_object);
 	ClassDB::bind_method(D_METHOD("list_materials", "object"), &EDF6NativeMaterialEditor::list_materials);
@@ -56,6 +61,29 @@ EDF6NativeMaterialEditor::EDF6NativeMaterialEditor() {
 	material_option->set_tooltip_text("Model and material of the selected object");
 	material_option->connect(SNAME("item_selected"), callable_mp(this, &EDF6NativeMaterialEditor::_material_selected));
 	box->add_child(material_option);
+	HBoxContainer *scope = memnew(HBoxContainer);
+	box->add_child(scope);
+	variant_name = memnew(LineEdit);
+	variant_name->set_placeholder("New variant name");
+	variant_name->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+	scope->add_child(variant_name);
+	for (bool selection : { false, true }) {
+		Button *create = memnew(Button);
+		create->set_text(selection ? "Variant for selection" : "Variant for this object");
+		create->set_tooltip_text("Create a private copy for static MDX objects of one model. Edit the new variant below.");
+		create->connect(SNAME("pressed"), callable_mp(this, &EDF6NativeMaterialEditor::_new_variant).bind(selection));
+		scope->add_child(create);
+	}
+	release_variant = memnew(Button);
+	release_variant->set_text("Use original");
+	release_variant->set_tooltip_text("Detach this object. If it is the last user the variant is removed. Undo restores it.");
+	release_variant->connect(SNAME("pressed"), callable_mp(this, &EDF6NativeMaterialEditor::_release_variant));
+	scope->add_child(release_variant);
+	prune = memnew(Button);
+	prune->set_text("Clear missing");
+	prune->set_tooltip_text("Remove variant links to deleted or renamed nodes. Undo restores those links.");
+	prune->connect(SNAME("pressed"), callable_mp(this, &EDF6NativeMaterialEditor::_clear_missing));
+	scope->add_child(prune);
 	shared_label = memnew(Label);
 	shared_label->set_custom_minimum_size(Size2(600, 0)); // wrapped label: give it a width (the window was 1114 px tall without)
 	shared_label->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
@@ -98,6 +126,7 @@ EDF6MapProject3D *EDF6NativeMaterialEditor::_edited_root() {
 }
 
 void EDF6NativeMaterialEditor::_close() {
+	focused = ObjectID();
 	session_root = ObjectID();
 	rab.clear();
 	info = EDF6RabCore::FileInfo();
@@ -206,7 +235,7 @@ void EDF6NativeMaterialEditor::_find_targets() {
 				for (const Ref<Material> &any : { mesh->get_mesh()->surface_get_material(s), mesh->get_surface_override_material(s) }) {
 					const Ref<ShaderMaterial> material = any;
 					const String key = stem + "|" + itos(s) + "|" + (material.is_valid() ? itos(material->get_instance_id()) : String());
-					if (material.is_valid() && !seen.has(key)) {
+					if (material.is_valid() && !material->has_meta("edf6_variant_preview") && !seen.has(key)) {
 						seen.insert(key);
 						Target target;
 						target.material = material;
@@ -323,10 +352,10 @@ Vector<uint8_t> EDF6NativeMaterialEditor::_texture_bytes(const String &p_entry, 
 }
 
 // Rebuilds the model's materials from the map files and the edits, and copies every value to the materials of the scene.
-void EDF6NativeMaterialEditor::_refresh_model(const String &p_stem, const Dictionary &p_edits, bool p_textures) {
+void EDF6NativeMaterialEditor::_refresh_model(const String &p_stem, const Dictionary &p_edits, bool p_textures, const LocalVector<Target> *p_local) {
 	const HashMap<String, int>::Iterator found = model_by_stem.find(p_stem);
 	_find_targets();
-	if (!found || found->value < 0 || !targets.has(p_stem)) {
+	if (!found || found->value < 0 || (!p_local && !targets.has(p_stem))) {
 		return;
 	}
 	Vector<uint8_t> mdb = _decode(found->value);
@@ -382,7 +411,7 @@ void EDF6NativeMaterialEditor::_refresh_model(const String &p_stem, const Dictio
 		ERR_PRINT("EDF6 materials: " + built.error);
 		return;
 	}
-	for (const Target &target : targets[p_stem]) {
+	for (const Target &target : (p_local ? *p_local : targets[p_stem])) {
 		const Ref<ShaderMaterial> made = target.surface < built.mesh->get_surface_count() ? Ref<ShaderMaterial>(built.mesh->surface_get_material(target.surface)) : Ref<ShaderMaterial>();
 		if (made.is_null() || made->get_shader().is_null()) {
 			continue;
@@ -456,6 +485,210 @@ void EDF6NativeMaterialEditor::_refresh_field(Node *p_root, const String &p_entr
 }
 
 // Brings the scene from one edit state to another. `p_fields`: the terrain too (a saved scene already holds it).
+
+static int placement_index(EDF6MapObject3D *obj) {
+	if (!obj || obj->has_meta("edf6_foreign_model_v1")) return -1;
+	const String id = obj->get_meta("edf6_native_source_record_id", String());
+	const int index = id.trim_prefix("MAPB_T2_").to_int();
+	return id == vformat("MAPB_T2_%08d", index) && obj->get_instance_id() == id ? index : -1;
+}
+
+static String placement_key(EDF6MapProject3D *root, EDF6MapObject3D *obj) {
+	if (placement_index(obj) < 0 || !root->is_ancestor_of(obj)) return String();
+	return String(root->get_path_to(obj));
+}
+
+static String variant_for(const Dictionary &variants, const String &index) {
+	if (!index.is_empty()) {
+		for (const KeyValue<Variant, Variant> &kv : variants) {
+			const Dictionary v = kv.value;
+			if (Array(v.get("paths", Array())).has(index)) return kv.key;
+		}
+	}
+	return String();
+}
+
+String EDF6NativeMaterialEditor::_scope(EDF6MapProject3D *root) const {
+	const Dictionary edits = root->get_meta(META, Dictionary());
+	return variant_for(edits.get("variants", Dictionary()), placement_key(root, ObjectDB::get_instance<EDF6MapObject3D>(focused)));
+}
+
+Dictionary EDF6NativeMaterialEditor::_current(EDF6MapProject3D *root) const {
+	const Dictionary edits = root->get_meta(META, Dictionary());
+	const String key = _scope(root);
+	return key.is_empty() ? edits : Dictionary(Dictionary(edits["variants"])[key]);
+}
+
+void EDF6NativeMaterialEditor::open_selection() {
+	for (Node *node : EditorInterface::get_singleton()->get_selection()->get_full_selected_node_list()) {
+		if (Object::cast_to<EDF6MapObject3D>(node)) {
+			open_for_object(node->get_instance_id());
+			return;
+		}
+	}
+	_report("Select one or more local static map objects.");
+}
+
+void EDF6NativeMaterialEditor::_new_variant(bool selection) {
+	Array objects;
+	if (selection) {
+		for (Node *node : EditorInterface::get_singleton()->get_selection()->get_full_selected_node_list()) objects.push_back(node);
+	} else {
+		objects.push_back(ObjectDB::get_instance<EDF6MapObject3D>(focused));
+	}
+	if (!objects.has(ObjectDB::get_instance<EDF6MapObject3D>(focused)) || !create_variant(variant_name->get_text(), objects)) {
+		_report("Choose a unique name and unassigned static MDX objects of one model including this object. Use original first to detach a variant.");
+	} else {
+		variant_name->clear();
+	}
+}
+
+bool EDF6NativeMaterialEditor::create_variant(const String &p_name, const Array &p_objects) {
+	auto *root = _edited_root();
+	String error;
+	const String label = p_name.strip_edges();
+	if (!root || !_open(root, error) || !label.is_valid_filename() || label.is_empty() || label.length() > 48 || p_objects.is_empty()) return false;
+	Dictionary edits = Dictionary(root->get_meta(META, Dictionary())).duplicate(true);
+	Dictionary variants = edits.get("variants", Dictionary());
+	for (const KeyValue<Variant, Variant> &kv : variants) {
+		if (String(kv.key).nocasecmp_to(label) == 0) return false;
+	}
+	Array indices;
+	String model;
+	for (const Variant &item : p_objects) {
+		EDF6MapObject3D *obj = Object::cast_to<EDF6MapObject3D>((Object *)item);
+		const String index = placement_key(root, obj);
+		if (index.is_empty() || !root->is_ancestor_of(obj) || indices.has(index) || !variant_for(variants, index).is_empty()) return false;
+		const String asset = String(obj->get_meta("edf6_native_asset_name", String())).to_lower();
+		if (!asset.ends_with(".mdx") || asset.get_file() != asset || String(obj->get_meta("edf6_native_asset_role", String())) != "MODEL") return false;
+		const String name = asset.get_basename() + ".mdb";
+		if (!model.is_empty() && name != model) return false;
+		model = name;
+		indices.push_back(index);
+	}
+	const String stem = EDF6StaticMapCore::asset_stem(model).to_lower();
+	if (!model_by_stem.has(stem) || model_by_stem[stem] < 0 || info.entries[model_by_stem[stem]].name.to_lower() != model) return false;
+	const auto tables = _tables(stem);
+	if (!tables.valid) return false;
+	Dictionary v, parameters, textures;
+	for (const KeyValue<Variant, Variant> &kv : Dictionary(edits.get("parameters", Dictionary()))) {
+		if (String(kv.key).begins_with(model + "|")) parameters[kv.key] = kv.value;
+	}
+	for (const KeyValue<Variant, Variant> &kv : Dictionary(edits.get("textures", Dictionary()))) {
+		for (const auto &t : tables.textures) {
+			if (String(kv.key).get_slicec('|', 0) == t.filename.to_lower()) textures[kv.key] = kv.value;
+		}
+	}
+	v["paths"] = indices;
+	v["model"] = model;
+	v["parameters"] = parameters;
+	v["textures"] = textures;
+	variants[label] = v;
+	edits["variants"] = variants;
+	focused = ((Object *)p_objects[0])->get_instance_id();
+	_commit(root, "Create model variant " + label, edits, false);
+	return true;
+}
+
+bool EDF6NativeMaterialEditor::_missing(bool apply) {
+	auto *root = _edited_root();
+	if (!root) return false;
+	Dictionary edits = Dictionary(root->get_meta(META, Dictionary())).duplicate(true);
+	Dictionary variants = edits.get("variants", Dictionary());
+	bool changed = false;
+	for (const Variant &key : variants.keys()) {
+		const Dictionary v = variants[key];
+		Array paths = v["paths"];
+		for (int i = paths.size() - 1; i >= 0; --i) {
+			auto *obj = Object::cast_to<EDF6MapObject3D>(root->get_node_or_null(NodePath(String(paths[i]))));
+			if (!obj || placement_key(root, obj) != String(paths[i])) {
+				if (!apply) return true;
+				paths.remove_at(i);
+				changed = true;
+			}
+		}
+		if (paths.is_empty()) variants.erase(key);
+	}
+	if (changed) _commit(root, "Clear missing model variant links", edits, false);
+	return changed;
+}
+
+void EDF6NativeMaterialEditor::_clear_missing() {
+	_missing(true);
+}
+
+void EDF6NativeMaterialEditor::_release_variant() {
+	auto *root = _edited_root();
+	if (!root) return;
+	const String label = _scope(root);
+	if (label.is_empty()) return;
+	Dictionary edits = Dictionary(root->get_meta(META, Dictionary())).duplicate(true);
+	Dictionary variants = edits["variants"];
+	Dictionary current = variants[label];
+	Array indices = current["paths"];
+	indices.erase(placement_key(root, ObjectDB::get_instance<EDF6MapObject3D>(focused)));
+	if (indices.is_empty()) variants.erase(label);
+	_commit(root, "Detach model variant", edits, false);
+}
+
+// Override the selected surface only. Do not edit the shared mesh or its material.
+void EDF6NativeMaterialEditor::_preview_variants(EDF6MapProject3D *root, const Dictionary &before, const Dictionary &after) {
+	const Dictionary old = before.get("variants", Dictionary());
+	const Dictionary next = after.get("variants", Dictionary());
+	if (old == next) return;
+	HashMap<String, LocalVector<Target>> local;
+	const TypedArray<Node> objects = root->find_children("*", "EDF6MapObject3D", true, false);
+	for (int i = 0; i < objects.size(); i++) {
+		auto *obj = Object::cast_to<EDF6MapObject3D>(objects[i]);
+		const String index = placement_key(root, obj);
+		const String prior = variant_for(old, index);
+		const String key = variant_for(next, index);
+		if (key == prior && !key.is_empty() && old[key] == next[key]) continue;
+		const Dictionary v = next.get(key, Dictionary());
+		const String stem = key.is_empty() ? String() : EDF6StaticMapCore::asset_stem(v["model"]).to_lower();
+		const TypedArray<Node> meshes = obj->find_children("*", "MeshInstance3D", true, false);
+		for (int j = 0; j < meshes.size(); j++) {
+			auto *mesh = Object::cast_to<MeshInstance3D>(meshes[j]);
+			if (!mesh || mesh->get_mesh().is_null()) continue;
+			for (int s = 0; s < mesh->get_mesh()->get_surface_count(); s++) {
+				Ref<Material> original = mesh->get_surface_override_material(s);
+				if (original.is_valid() && original->has_meta("edf6_variant_preview")) {
+					original = original->has_meta("edf6_variant_original") ? Ref<Material>(original->get_meta("edf6_variant_original")) : Ref<Material>();
+					mesh->set_surface_override_material(s, original);
+				}
+				if (key.is_empty() || _model_stem(obj, mesh) != stem) continue;
+				Ref<ShaderMaterial> source = mesh->get_active_material(s);
+				if (source.is_null()) continue;
+				Ref<ShaderMaterial> copy = source->duplicate();
+				copy->set_meta("edf6_variant_preview", true);
+				if (original.is_valid()) copy->set_meta("edf6_variant_original", original);
+				mesh->set_surface_override_material(s, copy);
+				Target target;
+				target.surface = s;
+				target.material = copy;
+				local[key].push_back(target);
+			}
+		}
+	}
+	for (const KeyValue<String, LocalVector<Target>> &kv : local) {
+		const Dictionary v = next[kv.key];
+		_refresh_model(EDF6StaticMapCore::asset_stem(v["model"]).to_lower(), v, true, &kv.value);
+	}
+}
+
+bool EDF6NativeMaterialEditor::export_edits(const String &p_base) {
+	List<String> args;
+	String error;
+	EDF6NativeSceneTransformExport::CopyEdits edits;
+	if (!_edited_root() || !p_base.begins_with("user://") || p_base.contains("..")) return false;
+	const String base = ProjectSettings::get_singleton()->globalize_path(p_base);
+	if (!EDF6NativeSceneTransformExport::write_copy_edits(_edited_root(), base + ".k8.json", base + ".duplicates.json", edits, error)) {
+		_report(error);
+		return false;
+	}
+	return write_edits(_edited_root(), base, args, error, edits.placement_indices) && !args.is_empty();
+}
+
 void EDF6NativeMaterialEditor::_refresh(EDF6MapProject3D *p_root, const Dictionary &p_before, const Dictionary &p_after, bool p_fields) {
 	HashMap<String, bool> models; // stem -> textures as well
 	const Dictionary old_parameters = p_before.get("parameters", Dictionary());
@@ -510,13 +743,14 @@ void EDF6NativeMaterialEditor::set_edits(Object *p_root, const Dictionary &p_edi
 		return;
 	}
 	const Dictionary before = root->get_meta(META, Dictionary());
-	const bool empty = Dictionary(p_edits.get("parameters", Dictionary())).is_empty() && Dictionary(p_edits.get("textures", Dictionary())).is_empty();
+	const bool empty = Dictionary(p_edits.get("variants", Dictionary())).is_empty() && Dictionary(p_edits.get("parameters", Dictionary())).is_empty() && Dictionary(p_edits.get("textures", Dictionary())).is_empty();
 	if (empty) {
 		root->remove_meta(META);
 	} else {
 		root->set_meta(META, p_edits);
 	}
 	_refresh(root, before, p_edits, true);
+	_preview_variants(root, before, p_edits);
 	if (dialog->is_visible()) {
 		callable_mp(this, &EDF6NativeMaterialEditor::_fill_rows).call_deferred();
 	}
@@ -525,8 +759,19 @@ void EDF6NativeMaterialEditor::set_edits(Object *p_root, const Dictionary &p_edi
 void EDF6NativeMaterialEditor::_commit(EDF6MapProject3D *p_root, const String &p_name, const Dictionary &p_edits, bool p_merge) {
 	EditorUndoRedoManager *undo = get_undo_redo();
 	const Dictionary before = Dictionary(p_root->get_meta(META, Dictionary())).duplicate(true);
-	undo->create_action(p_name, p_merge ? UndoRedo::MERGE_ENDS : UndoRedo::MERGE_DISABLE, p_root);
-	undo->add_do_method(this, "set_edits", p_root, p_edits);
+	Dictionary next = p_edits;
+	const String scope = _scope(p_root);
+	if (p_edits.has("paths") && scope.is_empty()) {
+		_report("The target variant changed. Reopen Materials.");
+		return;
+	}
+	if (p_edits.has("paths")) {
+		next = before.duplicate(true);
+		Dictionary variants = next["variants"];
+		variants[scope] = p_edits;
+	}
+	undo->create_action(p_name + " / " + scope, p_merge ? UndoRedo::MERGE_ENDS : UndoRedo::MERGE_DISABLE, p_root);
+	undo->add_do_method(this, "set_edits", p_root, next);
 	undo->add_undo_method(this, "set_edits", p_root, before);
 	undo->commit_action();
 }
@@ -551,6 +796,7 @@ void EDF6NativeMaterialEditor::_apply_saved(ObjectID p_root) {
 		return;
 	}
 	_refresh(root, Dictionary(), root->get_meta(META, Dictionary()), false);
+	_preview_variants(root, Dictionary(), root->get_meta(META, Dictionary()));
 }
 
 Array EDF6NativeMaterialEditor::list_materials(Object *p_object) {
@@ -562,7 +808,8 @@ Array EDF6NativeMaterialEditor::list_materials(Object *p_object) {
 		_report(error);
 		return out;
 	}
-	const Dictionary edits = root->get_meta(META, Dictionary());
+	focused = object->Object::get_instance_id();
+	const Dictionary edits = _current(root);
 	const Dictionary parameters = edits.get("parameters", Dictionary());
 	const Dictionary textures = edits.get("textures", Dictionary());
 	HashSet<String> seen;
@@ -637,7 +884,7 @@ bool EDF6NativeMaterialEditor::set_parameter(const String &p_model, int p_materi
 		if (p.name != p_name || p.type > 2 || p.comp_count != p_values.size()) {
 			continue;
 		}
-		Dictionary edits = Dictionary(root->get_meta(META, Dictionary())).duplicate(true);
+		Dictionary edits = _current(root).duplicate(true);
 		Dictionary parameters = edits.get("parameters", Dictionary());
 		bool original = true;
 		for (int k = 0; k < p_values.size(); k++) {
@@ -698,7 +945,7 @@ bool EDF6NativeMaterialEditor::replace_texture(const String &p_entry, int p_laye
 		_report(error);
 		return false;
 	}
-	Dictionary edits = Dictionary(root->get_meta(META, Dictionary())).duplicate(true);
+	Dictionary edits = _current(root).duplicate(true);
 	Dictionary textures = edits.get("textures", Dictionary());
 	textures[entry + "|" + itos(p_layer)] = edit;
 	edits["textures"] = textures;
@@ -712,7 +959,7 @@ bool EDF6NativeMaterialEditor::reset_texture(const String &p_entry, int p_layer)
 	if (!root) {
 		return false;
 	}
-	Dictionary edits = Dictionary(root->get_meta(META, Dictionary())).duplicate(true);
+	Dictionary edits = _current(root).duplicate(true);
 	Dictionary textures = edits.get("textures", Dictionary());
 	if (!textures.has(key)) {
 		return false;
@@ -731,7 +978,7 @@ bool EDF6NativeMaterialEditor::save_texture(const String &p_entry, int p_layer, 
 		_report(error.is_empty() ? "the map has no texture " + entry : error);
 		return false;
 	}
-	const Dictionary edits = root->get_meta(META, Dictionary());
+	const Dictionary edits = _current(root);
 	Vector<uint8_t> dds = _texture_bytes(entry, edits.get("textures", Dictionary()), error);
 	if (dds.is_empty()) {
 		dds = _decode(entry_by_name[entry]);
@@ -751,14 +998,20 @@ static String _field_entry(Node3D *p_field, bool p_normal) {
 }
 
 void EDF6NativeMaterialEditor::replace_field_texture(Node3D *p_field, int p_layer, bool p_normal) {
+	focused = ObjectID();
+	dialog->hide();
 	_replace_pressed(_field_entry(p_field, p_normal), p_layer);
 }
 
 void EDF6NativeMaterialEditor::save_field_texture(Node3D *p_field, int p_layer, bool p_normal) {
+	focused = ObjectID();
+	dialog->hide();
 	_save_pressed(_field_entry(p_field, p_normal), p_layer);
 }
 
 void EDF6NativeMaterialEditor::reset_field_texture(Node3D *p_field, int p_layer, bool p_normal) {
+	focused = ObjectID();
+	dialog->hide();
 	reset_texture(_field_entry(p_field, p_normal), p_layer);
 }
 
@@ -816,13 +1069,21 @@ void EDF6NativeMaterialEditor::_fill_rows() {
 			}
 		}
 	}
-	shared_label->set_text(vformat("Used by %d objects of this map; all of them change.", users));
+	const String scope = _scope(root);
+	prune->set_visible(_missing(false));
+	release_variant->set_disabled(scope.is_empty());
+	if (scope.is_empty()) {
+		shared_label->set_text(vformat("Original model (%d placements). Edits affect shared resources. Create a variant first to isolate changes.", users));
+	} else {
+		const Dictionary active = _current(root);
+		shared_label->set_text(vformat("Variant %s  /  %d objects  /  Only this variant changes.", scope, Array(active["paths"]).size()));
+	}
 	const EDF6StaticMapCore::MdbBuildResult tables = _tables(stem);
 	if (choice.material >= tables.materials.size()) {
 		return;
 	}
 	const EDF6StaticMapCore::MdbMaterial &material = tables.materials[choice.material];
-	const Dictionary edits = root->get_meta(META, Dictionary());
+	const Dictionary edits = _current(root);
 	const Dictionary parameters = edits.get("parameters", Dictionary());
 	const Dictionary textures = edits.get("textures", Dictionary());
 	for (const EDF6StaticMapCore::MdbParameter &p : material.parameters) {
@@ -884,7 +1145,7 @@ void EDF6NativeMaterialEditor::_fill_rows() {
 				}
 				const EDF6TextureEditCore::Info texture = EDF6TextureEditCore::parse(dds);
 				editable = texture.valid;
-				text += "\n" + (texture.valid ? texture.describe() : texture.error) + vformat(", %d models", texture_users.has(name) ? texture_users[name].size() : 0);
+				text += "\n" + (texture.valid ? texture.describe() : texture.error) + (scope.is_empty() ? vformat(", %d models", texture_users.has(name) ? texture_users[name].size() : 0) : String(", private copy"));
 				const Ref<Image> image = EDF6TextureEditCore::read_layer(dds, texture, 0);
 				if (image.is_valid()) {
 					image->resize(64, 64, Image::INTERPOLATE_BILINEAR);
@@ -927,7 +1188,7 @@ void EDF6NativeMaterialEditor::_value_changed(double p_value, const String &p_na
 	}
 	const Choice choice = choices[at];
 	const EDF6StaticMapCore::MdbBuildResult tables = _tables(EDF6StaticMapCore::asset_stem(choice.model).to_lower());
-	const Dictionary parameters = Dictionary(root->get_meta(META, Dictionary())).get("parameters", Dictionary());
+	const Dictionary parameters = _current(root).get("parameters", Dictionary());
 	PackedFloat32Array values = parameters.get(_parameter_key(choice.model, choice.material, p_name), PackedFloat32Array());
 	for (int i = 0; values.is_empty() && choice.material < tables.materials.size() && i < tables.materials[choice.material].parameters.size(); i++) {
 		const EDF6StaticMapCore::MdbParameter &p = tables.materials[choice.material].parameters[i];
@@ -947,7 +1208,7 @@ void EDF6NativeMaterialEditor::_reset_parameter(const String &p_name) {
 	if (!root || at < 0 || at >= (int)choices.size()) {
 		return;
 	}
-	Dictionary edits = Dictionary(root->get_meta(META, Dictionary())).duplicate(true);
+	Dictionary edits = _current(root).duplicate(true);
 	Dictionary parameters = edits.get("parameters", Dictionary());
 	parameters.erase(_parameter_key(choices[at].model, choices[at].material, p_name));
 	edits["parameters"] = parameters;
@@ -995,7 +1256,7 @@ void EDF6NativeMaterialEditor::_report(const String &p_error) {
 	message->popup_centered();
 }
 
-bool EDF6NativeMaterialEditor::write_edits(Node *p_root, const String &p_base, List<String> &r_args, String &r_error) {
+bool EDF6NativeMaterialEditor::write_edits(Node *p_root, const String &p_base, List<String> &r_args, String &r_error, const Dictionary &p_placements) {
 	EDF6MapProject3D *root = Object::cast_to<EDF6MapProject3D>(p_root);
 	if (!root || !root->has_meta(META) || !singleton) {
 		return true;
@@ -1003,55 +1264,80 @@ bool EDF6NativeMaterialEditor::write_edits(Node *p_root, const String &p_base, L
 	if (!singleton->_open(root, r_error)) {
 		return false;
 	}
-	const Dictionary edits = root->get_meta(META);
-	Array parameters;
-	for (const KeyValue<Variant, Variant> &kv : Dictionary(edits.get("parameters", Dictionary()))) {
-		const PackedStringArray key = String(kv.key).split("|");
-		if (key.size() != 3) {
-			r_error = "stored material changes are damaged";
-			return false;
-		}
-		Dictionary row;
-		row["mdb"] = key[0];
-		row["material"] = key[1].to_int();
-		row["name"] = key[2];
-		Array values;
-		for (const float value : PackedFloat32Array(kv.value)) {
-			values.push_back((double)value);
-		}
-		row["values"] = values;
-		parameters.push_back(row);
-	}
-	Array textures;
-	for (const KeyValue<Variant, Variant> &kv : Dictionary(edits.get("textures", Dictionary()))) {
-		const String entry = String(kv.key).get_slicec('|', 0);
-		const int layer = String(kv.key).get_slicec('|', 1).to_int();
-		for (const String &name : { entry, entry.get_basename() + ".lod.dds" }) {
-			if (name != entry && (!singleton->entry_by_name.has(name) || singleton->entry_by_name[name] < 0)) {
-				continue; // a texture without a small version
+	const Dictionary all = root->get_meta(META);
+	const Dictionary variants = all.get("variants", Dictionary());
+	Dictionary bindings;
+	Array parameters, textures;
+	Array scopes = variants.keys();
+	scopes.push_front(String());
+	for (const Variant &key : scopes) {
+		const String scope = key;
+		const Dictionary edits = scope.is_empty() ? all : Dictionary(variants[scope]);
+		if (!scope.is_empty()) {
+			Dictionary binding;
+			Array ids;
+			for (const Variant &path : Array(edits["paths"])) {
+				if (!p_placements.has(path)) {
+					r_error = "Variant " + scope + " lost its placement " + String(path) + ". Restore it or choose Clear missing in Materials for Selection.";
+					return false;
+				}
+				ids.push_back(p_placements[path]);
 			}
-			const Vector<uint8_t> payload = singleton->_payload(name, layer, kv.value, r_error);
-			if (payload.is_empty()) {
+			binding["indices"] = ids;
+			binding["model"] = edits["model"];
+			bindings[scope] = binding;
+		}
+		for (const KeyValue<Variant, Variant> &kv : Dictionary(edits.get("parameters", Dictionary()))) {
+			const PackedStringArray key = String(kv.key).split("|");
+			if (key.size() != 3) {
+				r_error = "stored material changes are damaged";
 				return false;
 			}
-			const String path = p_base + vformat(".texture%d.bin", textures.size());
-			Ref<FileAccess> file = FileAccess::open(path, FileAccess::WRITE);
-			if (file.is_null() || !file->store_buffer(payload.ptr(), payload.size())) {
-				r_error = "could not write " + path;
-				return false;
-			}
-			file->close();
 			Dictionary row;
-			row["entry"] = name;
-			row["layer"] = layer;
-			row["file"] = path.get_file();
-			row["sha256"] = FileAccess::get_sha256(path);
-			textures.push_back(row);
+			row["mdb"] = key[0];
+			row["material"] = key[1].to_int();
+			row["name"] = key[2];
+			Array values;
+			for (const float value : PackedFloat32Array(kv.value)) {
+				values.push_back((double)value);
+			}
+			row["values"] = values;
+			if (!scope.is_empty()) row["variant"] = scope;
+			parameters.push_back(row);
+		}
+		for (const KeyValue<Variant, Variant> &kv : Dictionary(edits.get("textures", Dictionary()))) {
+			const String entry = String(kv.key).get_slicec('|', 0);
+			const int layer = String(kv.key).get_slicec('|', 1).to_int();
+			for (const String &name : { entry, entry.get_basename() + ".lod.dds" }) {
+				if (name != entry && (!singleton->entry_by_name.has(name) || singleton->entry_by_name[name] < 0)) {
+					continue; // a texture without a small version
+				}
+				const Vector<uint8_t> payload = singleton->_payload(name, layer, kv.value, r_error);
+				if (payload.is_empty()) {
+					return false;
+				}
+				const String path = p_base + vformat(".texture%d.bin", textures.size());
+				Ref<FileAccess> file = FileAccess::open(path, FileAccess::WRITE);
+				if (file.is_null() || !file->store_buffer(payload.ptr(), payload.size())) {
+					r_error = "could not write " + path;
+					return false;
+				}
+				file->close();
+				Dictionary row;
+				row["entry"] = name;
+				row["layer"] = layer;
+				row["file"] = path.get_file();
+				row["sha256"] = FileAccess::get_sha256(path);
+				if (!scope.is_empty()) row["variant"] = scope;
+				textures.push_back(row);
+			}
 		}
 	}
 	Dictionary document;
-	document["format"] = "edf6_native_rab_edits_v1";
+	document["format"] = bindings.is_empty() ? "edf6_native_rab_edits_v1" : "edf6_native_rab_edits_v2";
 	document["source_rab_sha256"] = root->get_native_source_rab_sha256();
+	document["variants"] = bindings;
+	document["source_mac_sha256"] = root->get_native_source_mac_sha256();
 	document["parameters"] = parameters;
 	document["textures"] = textures;
 	const String path = p_base + ".rab_edits.json";

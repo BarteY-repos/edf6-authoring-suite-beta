@@ -1,4 +1,4 @@
-# EDF6 Authoring Suite (Beta 0.8)
+# EDF6 Authoring Suite (Beta 0.9)
 
 A map and mission editor for **EARTH DEFENSE FORCE 6** on PC. No scripting needed. You need your own copy of the game.
 
@@ -12,10 +12,22 @@ A map and mission editor for **EARTH DEFENSE FORCE 6** on PC. No scripting neede
 - **Share them** as one Bundle with its own game modes, descriptions and mission pictures.
 - **Try them in the game** with **Stage Test**, then put your mods back as they were with **Finish Test**.
 
+## New in 0.9
+
+- Story subtitles: your own text in a black or white story window, line by line, without a recording.
+- Listen to the game's voices, music and effects in the editor and pick them for an action.
+- Your own sky, fog and light profiles for the editor, and **View Light** for dark maps and caves.
+- A cave brush that moves only the wall under the cursor.
+- **Export Heights** and **Import Heights** for terrain (EXR in metres, or R16).
+- A campaign view of a Bundle, a check of its files, plugin DLLs in a Bundle, and faster Publish.
+- Copies of a model with their own textures keep the model's collision.
+
+**Beta 0.8 projects are not supported in 0.9.** Keep 0.8 for your old projects and start new ones in 0.9.
+
 ## Install
 
 1. Download the zip from [Releases](../../releases) and unpack all of it to a normal folder, not Program Files.
-2. To play your missions, copy the contents of `ModPlatform\game_files` into the game folder, with the game closed. This is EDF6 Mod Platform 1.2.1. Skip it if you already have 1.2.1. The editor itself works without it: you can make, check and publish maps and missions first.
+2. To play your missions, copy the contents of `ModPlatform\game_files` into the game folder, with the game closed. This is EDF6 Mod Platform 1.2.3. Skip it if you already have 1.2.3. The editor itself works without it: you can make, check and publish maps and missions first.
 3. Start `EDF6AuthoringSuite.exe`. Windows may warn about it because the file is not signed: **More info > Run anyway**.
 4. Read the [guide](../../wiki); the zip has it too, in `Guide`. [Chapter 3](../../wiki/03-Your-first-mission-in-the-game) takes you to your first mission in the game.
 
@@ -34,9 +46,19 @@ You need 64-bit Windows 10 or 11 and a graphics card with Vulkan.
 - Small and medium androids never walk a route. Big ones do only with **Active** off.
 - Windows sometimes records error `0xC0000374` when the editor closes. Save before you close it.
 - Own trees do not sway in the wind.
-- Own weapon, armor and enemy limits work for a whole pack of a Bundle, not for one mission. They need Mod Platform 1.2.1 (an older one ignores them). Tested in the game on one PC, not with two players.
+- Own weapon, armor and enemy limits work for a whole pack of a Bundle, not for one mission. They need Mod Platform 1.2.1 or newer (an older one ignores them). Tested in the game on one PC, not with two players.
 
 All limits are in [Known limits](../../wiki/11-Known-limits). When you report a problem, add the text from **EDF6 > Open Tool Log**, and `EDF6ModLoader.log` from the game folder if it happened in the game.
+
+## Related projects
+
+The editor is one of three projects that work together:
+
+| Project | What it is for |
+|---|---|
+| **EDF6 Authoring Suite** (this one) | Make maps, missions and Bundles. |
+| [EDF6 Mod Platform](https://github.com/BarteY-repos/EDF6-Mod-Platform) | The loader that puts your Bundles into the game: mission packs, maps, texts and pictures. The zip of the editor already has it. |
+| [EDF Technical Knowledge Wiki](https://bartey-repos.github.io/edf-technical-knowledge-wiki/) ([source](https://github.com/BarteY-repos/edf-technical-knowledge-wiki)) | What is known about the game files and the engine of EDF 4.1, 5 and 6. The editor is built on this research. |
 
 ## Source
 

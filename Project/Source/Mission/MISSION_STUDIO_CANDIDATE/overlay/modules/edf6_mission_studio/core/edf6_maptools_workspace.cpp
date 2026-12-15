@@ -1,4 +1,5 @@
 #include "edf6_maptools_workspace.h"
+#include "edf6_file_hash.h"
 
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
@@ -165,7 +166,7 @@ static bool _verify_file(const String &p_build_dir, const String &p_rel, int64_t
         r_error = vformat("Workspace resource byte count mismatch for %s: expected %d, got %d.", p_rel, p_bytes, actual_bytes);
         return false;
     }
-    const String actual_sha = FileAccess::get_sha256(abs).to_lower();
+    const String actual_sha = EDF6FileHash::sha256(abs);
     if (!_is_sha256(p_sha256) || actual_sha != p_sha256.to_lower()) {
         r_error = "Workspace resource SHA-256 mismatch: " + p_rel;
         return false;

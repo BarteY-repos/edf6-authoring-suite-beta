@@ -1903,7 +1903,7 @@ def _stamp_ground_heights(fmb, points):
 
 
 def stamp_vegetation(map_dir, group, species, x, z, radius, density, expected_sha,
-                     progress=lambda fraction, text: None, more=()):
+                     progress=lambda fraction, text: None, more=(), single=False):
     """One circle, and with `more` the other centres (x, z) of a brush stroke: all of them or none."""
     map_dir, ws_path, ws, family, field, report_p, report = _local_vegetation(map_dir)
     fmb_p, mac_p = map_dir / field, map_dir / (family + ".MAC")
@@ -1927,7 +1927,13 @@ def stamp_vegetation(map_dir, group, species, x, z, radius, density, expected_sh
         raise NewMapError("Vegetation painting requires a centered generated Field")
     progress(0.3, "Painting local vegetation")
     new_fmb, new_heights, changed, installed = fmb, heights, 0, _installed_species(report, fmb)
-    for centre in ((x, z), *more):
+    if single:
+        if group != _own_group(fmb) or species < 0 or more:
+            raise NewMapError("select an Own Tree species for single placement")
+        new_fmb, new_heights, info = plants.single_tree(
+            fmb, heights, group, species, x, z, lambda points: _stamp_ground_heights(fmb, points), installed)
+        changed = 1
+    for centre in (() if single else ((x, z), *more)):
         new_fmb, new_heights, info = plants.stamp(
             new_fmb, new_heights, group, species, centre, radius, density,
             lambda points: _stamp_ground_heights(fmb, points), installed)
@@ -2096,6 +2102,7 @@ def main(argv: list[str] | None = None) -> int:
     vs.add_argument("--z", type=float, required=True)
     vs.add_argument("--radius", type=float, required=True)
     vs.add_argument("--density", type=float, default=1.0)
+    vs.add_argument("--single-tree", action="store_true")
     vs.add_argument("--expected-sha", required=True)
     vs.add_argument("--more-centers", type=json.loads, default=[], help="JSON [[x, z], ...]: the rest of a brush stroke")
     vs.add_argument("--result-json", type=Path)
@@ -2131,6 +2138,7 @@ def main(argv: list[str] | None = None) -> int:
     nc.add_argument("--hall-height", type=float)
     nc.add_argument("--tunnel-radius", type=float)
     nc.add_argument("--roughness", type=float)
+    nc.add_argument("--waves", type=float)
     nc.add_argument("--seed", type=int)
     nc.add_argument("--rocks", type=int)
     nc.add_argument("--material-family", default=CAVE_MATERIAL_FAMILY)
@@ -2190,7 +2198,7 @@ def main(argv: list[str] | None = None) -> int:
                       "grass": field_grass.model_options(donor)}
         elif args.cmd == "new-cave":
             generated = {k: getattr(args, k) for k in ("halls", "hall_radius", "hall_height", "tunnel_radius",
-                                                       "roughness", "seed", "rocks") if getattr(args, k) is not None}
+                                                       "roughness", "waves", "seed", "rocks") if getattr(args, k) is not None}
             if generated and args.layout:
                 raise NewMapError("give either --layout or the generated cave numbers, not both")
             layout = json.loads(args.layout.read_text(encoding="utf-8-sig")) if args.layout else None
@@ -2211,7 +2219,7 @@ def main(argv: list[str] | None = None) -> int:
             result = local_vegetation_options(args.map_dir)
         elif args.cmd == "stamp-vegetation":
             result = stamp_vegetation(args.map_dir, args.group, args.species, args.x, args.z, args.radius,
-                                      args.density, args.expected_sha, progress, [(float(a), float(b)) for a, b in args.more_centers])
+                                      args.density, args.expected_sha, progress, [(float(a), float(b)) for a, b in args.more_centers], single=args.single_tree)
         elif args.cmd == "own-tree-inspect":
             result = own_trees.inspect(args.spec)
         elif args.cmd == "add-own-tree":

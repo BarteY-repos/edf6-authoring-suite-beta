@@ -450,7 +450,12 @@ public:
     }
     String get_preview_model_path() const { return preview_model_path; }
     String get_resource_path() const { return resource_path; }
-    void set_secondary_resource_path(const String &p_value) { secondary_resource_path = p_value; }
+    void set_secondary_resource_path(const String &p_value) {
+        secondary_resource_path = p_value;
+#ifdef TOOLS_ENABLED
+        update_gizmos();
+#endif
+    }
     String get_secondary_resource_path() const { return secondary_resource_path; }
     void set_count(int p_value) { count = p_value; }
     int get_count() const { return count; }
@@ -818,6 +823,7 @@ class EDF6MissionAction : public Node {
     String story_window_function = "WhiteOutMessage";
     String story_window_seconds_expression = "2";
     String story_window_vertical_expression = "25";
+    bool story_window_direct = false;
     String story_window_text_key;
     String story_window_text_duration_expression = "3";
 
@@ -1062,6 +1068,8 @@ public:
     void set_story_window_function(const String &v) { const String x=v.strip_edges(); if(x=="WhiteOutMessage"||x=="BlackOutMessage") story_window_function=x; } String get_story_window_function() const { return story_window_function; }
     void set_story_window_seconds_expression(const String &v) { story_window_seconds_expression=v.strip_edges(); } String get_story_window_seconds_expression() const { return story_window_seconds_expression; }
     void set_story_window_vertical_expression(const String &v) { story_window_vertical_expression=v.strip_edges(); } String get_story_window_vertical_expression() const { return story_window_vertical_expression; }
+    void set_story_window_direct(bool v) { story_window_direct = v; }
+    bool get_story_window_direct() const { return story_window_direct; }
     void set_story_window_text_key(const String &v) { story_window_text_key=v; } String get_story_window_text_key() const { return story_window_text_key; }
     void set_story_window_text_duration_expression(const String &v) { story_window_text_duration_expression=v.strip_edges(); } String get_story_window_text_duration_expression() const { return story_window_text_duration_expression; }
     void set_special_native_function(const String &v) { special_native_function=v.strip_edges(); } String get_special_native_function() const { return special_native_function; }

@@ -1,5 +1,13 @@
+#include "edf6_native_material_editor.h"
 #include "edf6_mission_studio_editor_plugin.h"
 #include "edf6_tool_log.h"
+#include "../core/edf6_file_hash.h"
+#include "../map/edf6_native_weather_env.h"
+#include "edf6_favorites.h"
+#include "edf6_project_tools.h"
+#include "edf6_sound_tools.h"
+#include "core/os/time.h"
+#include "scene/gui/dialogs.h"
 #include "edf6_progress.h"
 #include "edf6_mission_semantic_gizmo_plugin.h"
 #include "edf6_native_model_library.h"
@@ -1955,6 +1963,7 @@ void EDF6MissionStudioEditorPlugin::_bind_methods() {
     ClassDB::bind_method(D_METHOD("_bundle_restore_snapshot_json", "json", "sync_registry"), &EDF6MissionStudioEditorPlugin::_bundle_restore_snapshot_json, DEFVAL(true));
     ClassDB::bind_method(D_METHOD("_bundle_restore_snapshot_with_registry", "json", "registry_text", "registry_existed"), &EDF6MissionStudioEditorPlugin::_bundle_restore_snapshot_with_registry);
     ClassDB::bind_method(D_METHOD("audit_mission_roundtrip", "ac_path", "out_dir"), &EDF6MissionStudioEditorPlugin::audit_mission_roundtrip);
+    ClassDB::bind_method(D_METHOD("studio_preview_unit", "resource_path"), &EDF6MissionStudioEditorPlugin::studio_preview_unit);
     ClassDB::bind_method(D_METHOD("studio_open_game_mission", "dir"), &EDF6MissionStudioEditorPlugin::studio_open_game_mission);
     ClassDB::bind_method(D_METHOD("studio_mission_use_map_copy", "dir"), &EDF6MissionStudioEditorPlugin::studio_mission_use_map_copy);
     ClassDB::bind_method(D_METHOD("studio_mission_add_to_bundle"), &EDF6MissionStudioEditorPlugin::studio_mission_add_to_bundle);
@@ -2611,20 +2620,11 @@ void EDF6MissionStudioEditorPlugin::_global_search_find_selected_references() {
         return;
     }
     Node *node = selected.front()->get();
-    String ref;
-    if (EDF6MissionPlayerStart3D *n = Object::cast_to<EDF6MissionPlayerStart3D>(node)) ref = n->get_spawn_id();
-    else if (EDF6MissionEntity3D *n = Object::cast_to<EDF6MissionEntity3D>(node)) ref = n->get_entity_id();
-    else if (EDF6MissionRoute3D *n = Object::cast_to<EDF6MissionRoute3D>(node)) ref = n->get_route_id();
-    else if (EDF6MissionArea3D *n = Object::cast_to<EDF6MissionArea3D>(node)) ref = n->get_area_id();
-    else if (EDF6MissionMapObjectReference3D *n = Object::cast_to<EDF6MissionMapObjectReference3D>(node)) ref = n->get_reference_id();
-    else if (EDF6MissionEvent *n = Object::cast_to<EDF6MissionEvent>(node)) ref = n->get_event_id();
-    else if (EDF6MissionEventRegistration *n = Object::cast_to<EDF6MissionEventRegistration>(node)) ref = n->get_registration_id();
-    if (ref.strip_edges().is_empty()) {
-        Node *cursor = node->get_parent();
-        while (cursor && ref.is_empty()) {
-            if (EDF6MissionEvent *event = Object::cast_to<EDF6MissionEvent>(cursor)) ref = event->get_event_id();
-            cursor = cursor->get_parent();
-        }
+    String ref = _mission_navigation_stable_ref(node);
+    if (auto *action = Object::cast_to<EDF6MissionAction>(node)) {
+        if (!action->get_target_ref().strip_edges().is_empty()) ref = action->get_target_ref();
+    } else if (auto *factor = Object::cast_to<EDF6MissionFactor>(node)) {
+        if (!factor->get_target_ref().strip_edges().is_empty()) ref = factor->get_target_ref();
     }
     if (ref.strip_edges().is_empty()) {
         _set_status("Find References: the selected object has no stable mission reference ID.");
@@ -3583,9 +3583,170 @@ bool EDF6MissionStudioEditorPlugin::_mission_recovery_write(bool p_manual, Strin
     String manifest_error;
     if (!_edf6_write_text_atomic(manifest_absolute, JSON::stringify(manifest, "  "), manifest_error)) { r_error = manifest_error; return false; }
     mission_recovery_last_snapshot = snapshot; mission_recovery_last_manifest = manifest_path;
+    String history_error;
+    if (!_archive_mission_scene(scene_root, p_manual ? "manual" : "autosave", history_error, snapshot))
+        WARN_PRINT("Mission history: " + history_error);
     mission_recovery_saved_change_generation = mission_document_change_generation;
     _mission_recovery_refresh_status();
     return true;
+}
+
+// Scene-only history. Key it by project and scene so duplicate mission IDs cannot cross projects.
+static String _edf6_history_folder(Node *p_root) {
+    String identity = ProjectSettings::get_singleton()->globalize_path("res://") + "\n" + p_root->get_scene_file_path();
+    if (p_root->get_scene_file_path().is_empty()) identity += itos(p_root->get_instance_id());
+    return "user://edf6_mission_studio/history/" + identity.sha256_text().left(24);
+}
+
+bool EDF6MissionStudioEditorPlugin::_archive_mission_scene(Node *p_root, const String &p_reason, String &r_error, const String &p_snapshot) {
+    const String dir = _edf6_history_folder(p_root);
+    const String stamp = Time::get_singleton()->get_datetime_string_from_system().replace(":", "-");
+    const String dest = dir.path_join(stamp + "_" + itos(Time::get_singleton()->get_ticks_usec()) + "_" + p_reason + ".tscn");
+    if (FileAccess::exists(dest)) { r_error = "Duplicate history name."; return false; }
+    if (!p_snapshot.is_empty()) return _edf6_copy_binary_atomic(p_snapshot, dest, r_error);
+    Ref<PackedScene> packed;
+    packed.instantiate();
+    if (packed->pack(p_root) != OK) { r_error = "Cannot pack current mission."; return false; }
+    return _edf6_save_packed_scene_atomic(packed, dest, r_error);
+}
+
+void EDF6MissionStudioEditorPlugin::_checkpoint_mission(Node *p_root, const String &p_reason) {
+    String error;
+    if (!_archive_mission_scene(p_root, p_reason, error)) WARN_PRINT("Mission history: " + error);
+}
+
+void EDF6MissionStudioEditorPlugin::_show_mission_history() {
+    EditorInterface *editor = EditorInterface::get_singleton();
+    Node *root = editor->get_edited_scene_root();
+    if (!root || !_find_full_mission_project(root)) { _set_status("Open a mission to see its history."); return; }
+    const String dir = _edf6_history_folder(root);
+    PackedStringArray names;
+    if (DirAccess::dir_exists_absolute(dir)) names = DirAccess::get_files_at(dir);
+    names.sort();
+    AcceptDialog *dialog = memnew(AcceptDialog);
+    dialog->set_title("Mission history");
+    dialog->set_wrap_controls(false);
+    dialog->set_min_size(Size2i(460, 270));
+    dialog->set_ok_button_text("Restore as new scene");
+    VBoxContainer *column = memnew(VBoxContainer);
+    dialog->add_child(column);
+    Label *caption = memnew(Label);
+    caption->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+    caption->set_size(Size2(630, 72));
+    caption->set_max_lines_visible(4);
+    caption->set_text("Local versions of this mission scene. Linked files are not included. Restore creates a separate scene and leaves your current work open.");
+    column->add_child(caption);
+    ItemList *list = memnew(ItemList);
+    list->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+    column->add_child(list);
+    for (int i = names.size() - 1; i >= 0; --i) {
+        const String file = names[i];
+        if (!file.ends_with(".tscn") || file.contains(".tmp.") || file.get_file() != file) continue;
+        const int row = list->add_item(file.left(19).replace("T", " ") + "    " + file.get_basename().get_slice("_", 2));
+        list->set_item_metadata(row, dir.path_join(file));
+        list->set_item_tooltip(row, file);
+    }
+    if (!list->get_item_count()) {
+        list->add_item("No versions yet. Use EDF6 > Recovery > Snapshot Now.");
+        dialog->get_ok_button()->set_disabled(true);
+    } else list->select(0);
+    dialog->connect(SNAME("confirmed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_restore_history).bind(list));
+    editor->get_base_control()->add_child(dialog);
+    dialog->popup_centered_clamped(Size2i(660, 430));
+    dialog->connect(SNAME("visibility_changed"), callable_mp(static_cast<Node *>(dialog), &Node::queue_free), CONNECT_ONE_SHOT);
+}
+
+void EDF6MissionStudioEditorPlugin::_restore_history(ItemList *p_list) {
+    const auto selected = p_list->get_selected_items();
+    EditorInterface *editor = EditorInterface::get_singleton();
+    Node *root = editor->get_edited_scene_root();
+    if (selected.is_empty() || !root) return;
+    const String file = p_list->get_item_metadata(selected[0]);
+    if (file.get_base_dir() != _edf6_history_folder(root)) { _set_status("History selection no longer belongs to the current scene."); return; }
+    const String name = "res://restored_missions/mission_" + file.get_file().get_basename() + "_" + itos(Time::get_singleton()->get_ticks_usec()) + ".tscn";
+    const String path = ProjectSettings::get_singleton()->globalize_path(name);
+    if (!_ensure_safe_product_output(path, "Restore mission")) return;
+    String error;
+    if (!_edf6_copy_binary_atomic(file, path, error)) { _set_status(error); return; }
+    editor->open_scene_from_path(name);
+    _set_status("Restored a separate copy: " + name);
+}
+
+void EDF6MissionStudioEditorPlugin::_show_mission_batch() {
+    EditorInterface *editor = EditorInterface::get_singleton();
+    Node *root = editor->get_edited_scene_root();
+    auto *project = _find_full_mission_project(root);
+    const auto selected = editor->get_selection()->get_full_selected_node_list();
+    if (!project || project->get_source_mode() != "generated" || selected.size() < 2) {
+        _set_status("Select two or more enemy groups, or two or more events, in a generated mission.");
+        return;
+    }
+    const bool events = Object::cast_to<EDF6MissionEvent>(selected.front()->get()) != nullptr;
+    Array ids;
+    for (Node *node : selected) {
+        auto *event = Object::cast_to<EDF6MissionEvent>(node);
+        auto *entity = Object::cast_to<EDF6MissionEntity3D>(node);
+        const bool group = entity && (entity->get_entity_type().begins_with("enemy_group") || entity->get_entity_type().begins_with("flying_enemy_group"));
+        if (!project->is_ancestor_of(node) || node->get_owner() != root || (events ? (!event || event->get_event_type() == "helper_function") : !group)) {
+            _set_status("Choose only enemy groups or only regular events from this scene.");
+            return;
+        }
+        ids.push_back(int64_t(node->get_instance_id()));
+    }
+    ConfirmationDialog *dialog = memnew(ConfirmationDialog);
+    dialog->set_title(vformat("Batch edit %d %s", ids.size(), events ? "events" : "enemy groups"));
+    dialog->set_ok_button_text("Apply in one undo step");
+    VBoxContainer *box = memnew(VBoxContainer);
+    dialog->add_child(box);
+    OptionButton *mode = memnew(OptionButton);
+    mode->add_item(events ? "Invocation: once" : "Set count per group");
+    mode->add_item(events ? "Invocation: repeat" : "Active: on");
+    mode->add_item(events ? "Invocation: nth" : "Active: off");
+    box->add_child(mode);
+    SpinBox *value = memnew(SpinBox);
+    value->set_prefix(events ? "Threshold for nth" : "Count");
+    value->set_min(1);
+    value->set_max(100000);
+    value->set_value(events ? 1 : Object::cast_to<EDF6MissionEntity3D>(selected.front()->get())->get_count());
+    box->add_child(value);
+    dialog->connect(SNAME("confirmed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_apply_mission_batch).bind(ids, events, mode, value));
+    editor->get_base_control()->add_child(dialog);
+    dialog->popup_centered_clamped(Size2i(440, 190));
+    dialog->connect(SNAME("visibility_changed"), callable_mp(static_cast<Node *>(dialog), &Node::queue_free), CONNECT_ONE_SHOT);
+}
+
+void EDF6MissionStudioEditorPlugin::_apply_mission_batch(Array p_ids, bool p_events, OptionButton *p_mode, SpinBox *p_value) {
+    EditorInterface *editor = EditorInterface::get_singleton();
+    Node *root = editor->get_edited_scene_root();
+    auto *project = _find_full_mission_project(root);
+    if (!project || project->get_source_mode() != "generated" || !get_undo_redo()) return;
+    Vector<Object *> changed;
+    Vector<Dictionary> before;
+    for (const Variant &id : p_ids) {
+        Node *node = Object::cast_to<Node>(ObjectDB::get_instance(ObjectID(uint64_t(id))));
+        if (!node || !project->is_ancestor_of(node) || node->get_owner() != root) return;
+        changed.push_back(node);
+        before.push_back(_capture_storage_state(node));
+    }
+    _checkpoint_mission(root, "before-batch");
+    const int mode = p_mode->get_selected();
+    for (Object *obj : changed) {
+        if (p_events) {
+            auto *event = Object::cast_to<EDF6MissionEvent>(obj);
+            event->set_invocation_mode(mode == 0 ? "once" : mode == 1 ? "repeat" : "nth");
+            if (mode == 2) event->set_invocation_threshold(int(p_value->get_value()));
+        } else {
+            auto *entity = Object::cast_to<EDF6MissionEntity3D>(obj);
+            if (mode == 0) entity->set_count(int(p_value->get_value()));
+            else entity->set_active(mode == 1);
+            entity->update_gizmos();
+        }
+    }
+    _register_multi_storage_undo("Batch edit mission selection", changed, before);
+    editor->mark_scene_as_unsaved();
+    _mission_note_document_changed(true);
+    _refresh_mission_graph();
+    _set_status(vformat("Batch edited %d items.", changed.size()));
 }
 
 void EDF6MissionStudioEditorPlugin::_mission_recovery_tick() {
@@ -4037,6 +4198,18 @@ void EDF6MissionStudioEditorPlugin::_bundle_refresh_tree() {
         aitem->set_tooltip_text(0, asset.runtime_path + "\nsource: " + asset.source_path + (map_family.is_empty() ? String() : String("\nMap family: ") + map_family));
         Dictionary imd; imd["kind"] = "asset"; imd["asset"] = ai; aitem->set_metadata(0, imd);
         if (wanted_kind == "asset" && wanted_asset == ai) selection_target = aitem;
+    }
+    if (!bundle_project.plugins.is_empty()) {
+        TreeItem *plugins = bundle_tree->create_item(root);
+        plugins->set_text(0, "Plugins (program code)");
+        plugins->set_tooltip_text(0, "DLLs that run in the game of everyone who installs this Bundle. Change them in EDF6 > Plugins of the Bundle...");
+        for (const String &source : bundle_project.plugins) {
+            TreeItem *plugin = bundle_tree->create_item(plugins);
+            plugin->set_text(0, source.get_file());
+            plugin->set_tooltip_text(0, source);
+            plugin->set_selectable(0, false);
+        }
+        plugins->set_selectable(0, false);
     }
     root->set_collapsed(false);
     if (bundle_info_label) bundle_info_label->set_text("Bundle: " + bundle_project.id + "  |  " + itos(bundle_project.packs.size()) + " logical pack(s), " + itos(bundle_map_families.size()) + " registered map family resource set(s), " + itos(bundle_project.assets.size()) + " total asset/dependency entries\n" + selected_bundle_project_path);
@@ -5426,7 +5599,7 @@ bool EDF6MissionStudioEditorPlugin::_bundle_validate_custom_map_coverage(String 
                 }
                 String effective_source = effective->source_path;
                 if (effective_source.begins_with("res://") || effective_source.begins_with("user://")) effective_source = ProjectSettings::get_singleton()->globalize_path(effective_source);
-                const String effective_sha = FileAccess::exists(effective_source) ? FileAccess::get_sha256(effective_source).to_lower() : String();
+                const String effective_sha = FileAccess::exists(effective_source) ? EDF6FileHash::sha256(effective_source) : String();
                 if (effective_sha.is_empty() || effective_sha != wanted_sha) {
                     const String wrong_id = effective->id; const String missing = ws.resources[ri].path; memdelete(scene);
                     r_error = "Effective Bundle asset precedence resolves Map/" + missing + " to bytes that differ from mission " + ref.id + " Workspace " + ws.map_family + ". Winning asset: " + wrong_id + ". Resolve pack/bundle/global override shadowing or refresh that map Workspace in the Bundle, then Validate again.";
@@ -5504,7 +5677,7 @@ static bool _edf6_bundle_append_source_signature_walk(const String &p_path, Stri
         return false;
     }
     if (FileAccess::exists(abs)) {
-        const String sha = FileAccess::get_sha256(abs).to_lower();
+        const String sha = EDF6FileHash::sha256(abs);
         if (sha.is_empty()) { r_error = "Could not hash Bundle source file: " + p_path; return false; }
         r_signature += "\nFILE\n" + abs + "\n" + sha;
         return true;
@@ -5588,6 +5761,9 @@ bool EDF6MissionStudioEditorPlugin::_bundle_current_source_signature(String &r_s
             continue;
         }
         if (!_edf6_bundle_append_source_signature(asset.source_path, signature, r_error)) return false;
+    }
+    for (const String &plugin : bundle_project.plugins) {
+        if (!_edf6_bundle_append_source_signature(plugin, signature, r_error)) return false;
     }
     r_signature = signature;
     return true;
@@ -6303,10 +6479,10 @@ static bool _edf6_literal_catalog_string(const String &p_expression, String &r_v
 static bool _edf6_dialogue_usage_signature(const EDF6MissionACImporter::Call &p_call, String &r_domain, int &r_key_arg, int &r_target_arg) {
     const String type = p_call.semantic_type;
     r_target_arg = -1;
-    if (type == "voice" || type == "radio_voice") {
+    if (type == "voice" || type == "radio_voice" || type == "speak_radio" || type == "voice2") {
         r_domain = "voice"; r_key_arg = 0; return true;
     }
-    if (type == "talk_single" || type == "talk_single_soldier") {
+    if (type == "talk_single" || type == "talk_single_soldier" || type == "speak_single") {
         r_domain = "voice"; r_key_arg = 1; r_target_arg = 0; return true;
     }
     if (type == "talk_followers") {
@@ -6376,12 +6552,40 @@ void EDF6MissionStudioEditorPlugin::_find_selected_asset_references() {
     _global_search_open_query(item.virtual_path, "Find Asset Uses");
 }
 
+// VOICETABLE is independent of audio playback. Never rewrite a cue to its caption alias.
+static void _edf6_index_subtitles(const Vector<uint8_t> &p_bytes, HashMap<String, String> &r_lines) {
+    String error;
+    const Dictionary document = EDF6NativeWeatherEnv::parse_dsgo(p_bytes, error);
+    const Array vars = document.get("variables", Array());
+    if (!error.is_empty() || vars.size() != 1) return;
+    const Dictionary table = vars[0];
+    const Array entries = table.get("value", Array());
+    for (int i = 0; i < entries.size(); i++) {
+        const Dictionary entry = entries[i];
+        const String key = entry.get("name", "");
+        if (key.is_empty() || entry.get("value", Variant()).get_type() != Variant::ARRAY) continue;
+        const Array fields = entry["value"];
+        String speaker, caption;
+        for (int j = 0; j < fields.size(); j++) {
+            const Dictionary field = fields[j];
+            if (field.get("value", Variant()).get_type() != Variant::STRING) continue;
+            const String name = field.get("name", "");
+            if (name == "name") speaker = field["value"];
+            if (name == "caption") caption = field["value"];
+        }
+        if (!caption.is_empty()) r_lines.insert(key, speaker.is_empty() ? caption : speaker + "  |  " + caption);
+    }
+}
+
 void EDF6MissionStudioEditorPlugin::_refresh_mission_dialogue_catalog() {
     mission_dialogue_items.clear();
     mission_dialogue_visible_indices.clear();
     mission_dialogue_scanned_missions = 0;
     mission_dialogue_parse_failures = 0;
     mission_dialogue_dynamic_usages = 0;
+    const char *locales[] = { "EN", "JA", "CN", "SC", "KR" };
+    HashMap<String, String>(&subtitles)[5] = mission_voice_lines;
+    for (HashMap<String, String> &lines : subtitles) lines.clear();
 
     HashMap<String, int> by_key;
     for (int ai = 0; ai < catalog_archives.size(); ai++) {
@@ -6391,6 +6595,14 @@ void EDF6MissionStudioEditorPlugin::_refresh_mission_dialogue_catalog() {
             String vp = archive.index.entries[ei].virtual_path.replace("\\", "/").strip_edges();
             while (vp.begins_with("/")) vp = vp.substr(1);
             const String lower = vp.to_lower();
+            if (lower.begins_with("mission/edf6_voicetable.")) {
+                for (int lang = 0; lang < 5; lang++) {
+                    if (lower != "mission/edf6_voicetable." + String(locales[lang]).to_lower() + ".sgo") continue;
+                    const auto voice_table = EDF6CpkCore::read_entry(archive.index, ei);
+                    if (voice_table.valid) _edf6_index_subtitles(voice_table.data, subtitles[lang]);
+                }
+                continue;
+            }
             if (!(lower == "mission.ac" || lower.ends_with("/mission.ac"))) continue;
 
             const EDF6CpkCore::ReadResult source = EDF6CpkCore::read_entry(archive.index, ei);
@@ -6430,6 +6642,8 @@ void EDF6MissionStudioEditorPlugin::_refresh_mission_dialogue_catalog() {
                     item.call_kinds = call.semantic_type;
                     item.source_label = archive.label;
                     item.first_mission_path = vp;
+                    item.source_context = vp + ":" + itos(1 + text.count("\n", 0, call.function_span.start)) +
+                        "  |  " + call.body + "\n" + text.substr(call.span.start, MIN(320, call.span.end - call.span.start));
                     if (target_arg >= 0 && target_arg < call.args.size()) item.target_hint = call.args[target_arg].text.strip_edges();
                     item.mission_paths.push_back(vp);
                     mission_dialogue_items.push_back(item);
@@ -6446,12 +6660,37 @@ void EDF6MissionStudioEditorPlugin::_refresh_mission_dialogue_catalog() {
             }
         }
     }
+    for (int i = 0; i < mission_dialogue_items.size(); i++) {
+        MissionDialogueUsageItem &item = mission_dialogue_items.write[i];
+        bool edf6 = false;
+        for (const String &path : item.mission_paths) {
+            if (path.to_lower().begins_with("mission/edf6/")) edf6 = true;
+        }
+        if (edf6 && item.domain == "voice") {
+            for (int lang = 0; lang < 5; lang++) {
+                const String *line = subtitles[lang].getptr(item.key);
+                String alias;
+                if (!line && item.key.ends_with("_S")) {
+                    const String base = item.key.trim_suffix("_S");
+                    line = subtitles[lang].getptr(base);
+                    if (line) alias = "  [candidate: " + base + "]";
+                }
+                if (line && item.preview.is_empty()) item.preview = line->replace("\n", " ").left(90);
+                item.captions += String(locales[lang]) + alias + "\n" +
+                    (line ? *line : (subtitles[lang].is_empty() ? String("Table unavailable") : String("No matching caption"))) + "\n\n";
+            }
+        }
+        item.search_text = (item.key + " " + item.domain + " " + item.call_kinds + " " + item.target_hint + " " + item.source_label).to_lower();
+        for (const String &path : item.mission_paths) item.search_text += " " + path.to_lower();
+        if (!item.captions.is_empty()) item.search_text += " " + item.captions.replace("\n", " ").to_lower();
+    }
     _refresh_mission_dialogue_view(mission_dialogue_filter_edit ? mission_dialogue_filter_edit->get_text() : String());
 }
 
 void EDF6MissionStudioEditorPlugin::_refresh_mission_dialogue_view(const String &p_filter) {
     if (!mission_dialogue_list) return;
     mission_dialogue_list->clear();
+    if (mission_dialogue_detail_label) mission_dialogue_detail_label->set_text("Select a line to compare captions and view script paths.");
     mission_dialogue_visible_indices.clear();
     const String query = p_filter.strip_edges().to_lower();
     String domain_filter = "all";
@@ -6459,11 +6698,13 @@ void EDF6MissionStudioEditorPlugin::_refresh_mission_dialogue_view(const String 
     for (int i = 0; i < mission_dialogue_items.size(); i++) {
         const MissionDialogueUsageItem &item = mission_dialogue_items[i];
         if (domain_filter != "all" && item.domain != domain_filter) continue;
-        String searchable = item.key + " " + item.domain + " " + item.call_kinds + " " + item.target_hint + " " + item.source_label + " " + item.first_mission_path;
-        for (const String &mission_path : item.mission_paths) searchable += " " + mission_path;
-        if (!query.is_empty() && searchable.to_lower().find(query) < 0) continue;
+        if (!query.is_empty() && !item.search_text.contains(query)) continue;
+        const String favorite = "dialogue/" + item.domain + "/" + item.key;
+        if (!EDF6Favorites::visible(mission_dialogue_list, favorite)) continue;
         const String prefix = item.domain == "voice" ? "VOICE" : "DIALOG";
-        mission_dialogue_list->add_item(vformat("%s  %s  |  %d use(s) / %d mission(s)", prefix, item.key, item.occurrences, item.mission_paths.size()));
+        const String summary = item.preview.is_empty() ? item.call_kinds : item.preview;
+        const int row = mission_dialogue_list->add_item(EDF6Favorites::label(favorite) + prefix + "  " + item.key + "  |  " + summary);
+        mission_dialogue_list->set_item_metadata(row, favorite);
         mission_dialogue_list->set_item_tooltip(mission_dialogue_list->get_item_count() - 1, item.first_mission_path + " | " + item.call_kinds);
         mission_dialogue_visible_indices.push_back(i);
     }
@@ -6471,7 +6712,7 @@ void EDF6MissionStudioEditorPlugin::_refresh_mission_dialogue_view(const String 
         if (catalog_archives.is_empty()) {
             mission_dialogue_info_label->set_text("Choose/index the original EDF6 installation to derive dialogue/voice usage from local shipping MISSION.AC files.");
         } else {
-            mission_dialogue_info_label->set_text(vformat("%d literal voice/dialog key(s) from %d parsed shipping MISSION.AC files; %d shown. %d dynamic/non-literal usages are intentionally not guessed. Subtitle text and speaker names are not indexed until their owning local EDF6 table format is proven.", mission_dialogue_items.size(), mission_dialogue_scanned_missions, mission_dialogue_visible_indices.size(), mission_dialogue_dynamic_usages));
+            mission_dialogue_info_label->set_text(vformat("%d keys from %d scripts | %d shown | %d dynamic calls skipped", mission_dialogue_items.size(), mission_dialogue_scanned_missions, mission_dialogue_visible_indices.size(), mission_dialogue_dynamic_usages));
         }
     }
 }
@@ -6483,11 +6724,11 @@ void EDF6MissionStudioEditorPlugin::_mission_dialogue_selected(int p_item_index)
     if (!mission_dialogue_detail_label || p_item_index < 0 || p_item_index >= mission_dialogue_visible_indices.size()) return;
     const MissionDialogueUsageItem &item = mission_dialogue_items[mission_dialogue_visible_indices[p_item_index]];
     String missions;
-    const int shown = MIN(item.mission_paths.size(), 6);
+    const int shown = item.mission_paths.size();
     for (int i = 0; i < shown; i++) missions += (missions.is_empty() ? String() : String("\n")) + "- " + item.mission_paths[i];
-    if (item.mission_paths.size() > shown) missions += vformat("\n- ... %d more mission(s)", item.mission_paths.size() - shown);
     const String target = item.target_hint.is_empty() ? "not available for this call kind" : item.target_hint;
-    mission_dialogue_detail_label->set_text("KEY\n" + item.key + "\n\nDOMAIN / CALLS\n" + item.domain + " | " + item.call_kinds + "\n\nSOURCE TARGET-REF HINT\n" + target + "\n\nPROVENANCE\n" + missions + "\n\nSUBTITLE / SPEAKER NAME\nNot indexed yet. This browser does not infer text or speaker identity from filenames/IDs; enrichment stays fail-closed until the owning local EDF6 table format is proven.");
+    mission_dialogue_detail_label->set_text(item.key + "  |  " + itos(item.occurrences) + " uses\n" + item.call_kinds +
+        "\n\n" + item.captions + "First use: " + item.source_context + "\n\nScript target: " + target + "\n\n" + missions);
 }
 
 void EDF6MissionStudioEditorPlugin::_apply_selected_dialogue_key() {
@@ -6515,14 +6756,19 @@ void EDF6MissionStudioEditorPlugin::_apply_dialogue_key_value(const String &p_ke
     EDF6MissionAction *action = Object::cast_to<EDF6MissionAction>(selected_nodes.front()->get());
     if (!action) { _set_status("Selected mission node is not an Action. Select Voice, Radio Voice, Talk, Dialog or Story Message Action first."); return; }
     const String type = action->get_action_type();
-    const bool voice_action = type == "voice" || type == "radio_voice" || type == "talk_single" || type == "talk_single_soldier" || type == "talk_followers" || type == "talk_enemies";
-    const bool dialog_action = type == "dialog_message" || type == "dialog_notification" || type == "story_message_create" || type == "story_message_add_text";
+    const bool speak = type == "speak_single" || type == "speak_radio" || type == "voice2";
+    const bool voice_action = speak || type == "voice" || type == "radio_voice" || type == "talk_single" || type == "talk_single_soldier" || type == "talk_followers" || type == "talk_enemies";
+    const bool dialog_action = type == "dialog_message" || type == "dialog_notification" || type == "story_message_add_text";
     if ((p_domain == "voice" && !voice_action) || (p_domain == "dialog" && !dialog_action) || (!voice_action && !dialog_action)) {
         _set_status("Selected key domain does not match the selected Action. Voice keys apply to Voice/RadioVoice/Talk; dialog/subtitle text applies to Dialog/StoryMessage actions.");
         return;
     }
     const Dictionary before = _capture_storage_state(action);
-    action->set_text_value(p_key);
+    if (type == "story_message_add_text") {
+        action->set_story_window_direct(p_domain == "custom");
+        action->set_story_window_text_key(p_key);
+    } else if (speak) action->set_speak_voice_key(p_key);
+    else action->set_text_value(p_key);
     _register_storage_undo(p_domain == "custom" ? "Apply Custom Voice / Subtitle Key" : "Apply Dialogue / Voice Catalog Key", action, before);
     editor->mark_scene_as_unsaved(); _mission_note_document_changed();
     editor->edit_node(action);
@@ -6536,6 +6782,48 @@ void EDF6MissionStudioEditorPlugin::_find_selected_dialogue_key_references() {
     if (selected.is_empty() || selected[0] < 0 || selected[0] >= mission_dialogue_visible_indices.size()) { _set_status("Find Dialogue/Voice Uses: select one shipping-used key first."); return; }
     const MissionDialogueUsageItem &item = mission_dialogue_items[mission_dialogue_visible_indices[selected[0]]];
     _global_search_open_query(item.key, "Find Dialogue/Voice Uses");
+}
+
+void EDF6MissionStudioEditorPlugin::_add_sound_buttons(Control *p_row, bool p_audio) {
+    Button *play = memnew(Button);
+    play->set_text("Play");
+    play->set_tooltip_text("Play the recording of the selected key from the game's sound banks.");
+    play->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_play_selected_sound).bind(p_audio));
+    p_row->add_child(play);
+    Button *stop = memnew(Button);
+    stop->set_text("Stop");
+    stop->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_stop_sound));
+    p_row->add_child(stop);
+}
+
+void EDF6MissionStudioEditorPlugin::_play_selected_sound(bool p_audio) {
+    const ItemList *list = p_audio ? mission_audio_list : mission_dialogue_list;
+    const Vector<int> &shown = p_audio ? mission_audio_visible_indices : mission_dialogue_visible_indices;
+    const PackedInt32Array selected = list ? const_cast<ItemList *>(list)->get_selected_items() : PackedInt32Array();
+    if (selected.is_empty() || selected[0] < 0 || selected[0] >= shown.size()) { _set_status("Select a key in the list first."); return; }
+    if (p_audio) _play_sound(mission_audio_items[shown[selected[0]]].domain, mission_audio_items[shown[selected[0]]].key);
+    else _play_sound(mission_dialogue_items[shown[selected[0]]].domain, mission_dialogue_items[shown[selected[0]]].key);
+}
+
+void EDF6MissionStudioEditorPlugin::_play_sound(const String &p_domain, const String &p_key) {
+    if (p_domain == "dialog") { _set_status("This is a text on the screen, it has no recording."); return; }
+    if (EDF6SoundTools *sounds = EDF6SoundTools::get_singleton()) _set_status(sounds->play(p_domain, p_key)["text"]);
+}
+
+void EDF6MissionStudioEditorPlugin::_stop_sound() {
+    if (EDF6SoundTools *sounds = EDF6SoundTools::get_singleton()) sounds->stop();
+}
+
+// The sound an action plays: "voice", "bgm" or "se" and its name. Empty for other actions.
+String EDF6MissionStudioEditorPlugin::action_sound(const Object *p_action, String &r_key) {
+    const EDF6MissionAction *action = Object::cast_to<EDF6MissionAction>(p_action);
+    if (!action) return String();
+    const String type = action->get_action_type();
+    r_key = action->get_text_value().strip_edges();
+    if (type == "bgm" || type == "bgm2" || type == "crossfade_bgm") return "bgm";
+    if (type == "play_se") return "se";
+    if (type == "speak_single" || type == "speak_radio" || type == "voice2") { r_key = action->get_speak_voice_key().strip_edges(); return "voice"; }
+    return type == "voice" || type == "radio_voice" || type == "talk_single" || type == "talk_single_soldier" || type == "talk_followers" || type == "talk_enemies" ? String("voice") : String();
 }
 
 void EDF6MissionStudioEditorPlugin::_refresh_mission_audio_catalog() {
@@ -6618,7 +6906,7 @@ void EDF6MissionStudioEditorPlugin::_mission_audio_selected(int p_item_index) {
     String missions; const int shown = MIN(item.mission_paths.size(), 6);
     for (int i = 0; i < shown; i++) missions += (missions.is_empty() ? String() : String("\n")) + "- " + item.mission_paths[i];
     if (item.mission_paths.size() > shown) missions += vformat("\n- ... %d more mission(s)", item.mission_paths.size() - shown);
-    mission_audio_detail_label->set_text("KEY / ID\n" + item.key + "\n\nDOMAIN / CALLS\n" + item.domain + " | " + item.call_kinds + "\n\nPROVENANCE\n" + missions + "\n\nAUDIO RESOURCE / PREVIEW\nNot resolved yet. This catalog proves shipping MISSION.AC usage only; it does not infer file paths, friendly titles or preview audio from IDs.");
+    mission_audio_detail_label->set_text("KEY / ID\n" + item.key + "\n\nDOMAIN / CALLS\n" + item.domain + " | " + item.call_kinds + "\n\nPROVENANCE\n" + missions + "\n\nAUDIO RESOURCE / PREVIEW\nPlay button above: the recording is found by name in the game's SOUND/PC banks.");
 }
 
 void EDF6MissionStudioEditorPlugin::_apply_selected_audio_key() {
@@ -6706,6 +6994,14 @@ int EDF6MissionStudioEditorPlugin::_indexed_game_paths(HashSet<String> &r_paths)
             String key = entry.virtual_path.replace("\\", "/").to_lower().trim_prefix("app:/");
             while (key.begins_with("/")) key = key.substr(1);
             r_paths.insert(key);
+        }
+    }
+    // Sound banks are loose files. The game opens app:/sound/adx/ from this folder.
+    const String sounds = selected_game_dir.is_empty() ? String() : selected_game_dir.path_join("SOUND/PC");
+    if (indexed_archives && DirAccess::dir_exists_absolute(sounds)) {
+        for (const String &file : DirAccess::get_files_at(sounds)) {
+            r_paths.insert("sound/pc/" + file.to_lower());
+            r_paths.insert("sound/adx/" + file.to_lower());
         }
     }
     return indexed_archives;
@@ -6953,7 +7249,10 @@ void EDF6MissionStudioEditorPlugin::_refresh_mission_asset_view(const String &p_
             if (!match) continue;
         }
         const String prefix = item.ready ? String() : String("[ambiguous] ");
-        mission_asset_list->add_item(prefix + item.display_name + "  |  " + item.category + "  [" + item.source_label + "]");
+        const String favorite = "asset/" + item.virtual_path.to_lower();
+        if (!EDF6Favorites::visible(mission_asset_list, favorite)) continue;
+        mission_asset_list->add_item(EDF6Favorites::label(favorite) + prefix + item.display_name + "  |  " + item.category + "  [" + item.source_label + "]");
+        mission_asset_list->set_item_metadata(mission_asset_list->get_item_count() - 1, favorite);
         mission_asset_list->set_item_tooltip(mission_asset_list->get_item_count() - 1, item.ready ? item.virtual_path : item.error);
         mission_asset_visible_indices.push_back(i);
     }
@@ -6992,10 +7291,12 @@ void EDF6MissionStudioEditorPlugin::_mission_asset_selected(int p_item_index) {
         rel = "object/" + rel.substr(7);
     }
     mission_asset_info_label->set_text("Selected: " + item.display_name + "  |  " + item.category + "  |  " + item.source_label);
-    if (mission_asset_preview_label && !item.bundle_asset_id.is_empty()) {
-        mission_asset_preview_label->set_text("RESOURCE METADATA\napp:/" + rel + "\nSource: active Bundle native package\n" + item.classification_reason + "\n\nThe Bundle publishes the registered resource files. Placement semantics are chosen below. Unambiguous local MDB references appear in Mission 3D. Set Preview Model Path on the entity to choose a model explicitly.\n\n" + _native_dependency_summary(item.virtual_path));
-    } else if (mission_asset_preview_label) {
-        mission_asset_preview_label->set_text("RESOURCE METADATA\napp:/" + rel + "\nCPK: " + item.virtual_path + "\nSource: " + item.source_label + "\nCatalog group: " + item.category + "\n" + item.classification_reason + "\n\nPreview: text metadata fallback. Source payload remains read-only and is never copied into the mission project.\nStatic scenery placement (lamp posts, buildings, parked map cars, etc.) belongs to Map Studio. Already placed map props can be scripted from Mission 3D with + Map Ref.");
+    if (mission_asset_preview_label) {
+        const Dictionary preview = studio_preview_unit(rel);
+        const String status = preview.has("mesh") ? "3D model: " : "Marker only: ";
+        String info = status + String(preview["description"]) + "\n\napp:/" + rel + "\nSource: " + item.source_label;
+        if (!item.bundle_asset_id.is_empty()) info += "\n\n" + _native_dependency_summary(item.virtual_path);
+        mission_asset_preview_label->set_text(info);
     }
 }
 
@@ -7365,12 +7666,16 @@ void EDF6MissionStudioEditorPlugin::_sync_mission_event_selection_from_editor() 
     }
     const String event_id = event->get_event_id();
     if (mission_events_graph_edit) {
+        // Highlight the owner without turning an inspector selection into a graph click.
+        const bool blocked = mission_events_graph_edit->is_blocking_signals();
+        mission_events_graph_edit->set_block_signals(true);
         for (int i = 0; i < mission_events_graph_edit->get_child_count(); i++) {
             GraphNode *graph_node = Object::cast_to<GraphNode>(mission_events_graph_edit->get_child(i));
             if (!graph_node) continue;
             const String id = graph_node->has_meta(SNAME("edf6_event_id")) ? String(graph_node->get_meta(SNAME("edf6_event_id"))) : String();
             graph_node->set_selected(id == event_id);
         }
+        mission_events_graph_edit->set_block_signals(blocked);
     }
     if (mission_event_selection_label) {
         String label = event->get_display_name().strip_edges();
@@ -7446,6 +7751,129 @@ void EDF6MissionStudioEditorPlugin::_mission_events_graph_nodes_moved() {
         if (editor) { editor->mark_scene_as_unsaved(); _mission_note_document_changed(); }
         _refresh_mission_graph();
     }
+}
+
+void EDF6MissionStudioEditorPlugin::_analysis_select(int p_index, ItemList *p_list, Window *p_window) {
+    if (p_index < 0 || p_index >= p_list->get_item_count()) return;
+    const Variant id = p_list->get_item_metadata(p_index);
+    if (id.get_type() != Variant::INT) return;
+    Node *node = Object::cast_to<Node>(ObjectDB::get_instance(ObjectID(uint64_t(id))));
+    if (!node || !node->is_inside_tree()) return;
+    p_window->hide();
+    const bool spatial = Object::cast_to<Node3D>(node) != nullptr;
+    EditorInterface::get_singleton()->set_main_screen_editor(spatial ? "3D" : "Game");
+    _mission_navigation_select_node(node, spatial ? "3D" : "EVENTS");
+}
+
+void EDF6MissionStudioEditorPlugin::_show_mission_analysis() {
+    EditorInterface *editor = EditorInterface::get_singleton();
+    auto *project = _find_full_mission_project(editor ? editor->get_edited_scene_root() : nullptr);
+    if (!project || project->get_source_mode() == "expert_source") {
+        _set_status("Analyze mission requires a generated or imported visual mission. Expert Source may differ from the scene.");
+        return;
+    }
+    AcceptDialog *dialog = memnew(AcceptDialog);
+    dialog->set_title("Mission analysis");
+    dialog->set_wrap_controls(false);
+    dialog->set_min_size(Size2i(430, 270));
+    dialog->set_ok_button_text("Close");
+    VBoxContainer *column = memnew(VBoxContainer);
+    dialog->add_child(column);
+    Label *summary = memnew(Label);
+    summary->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+    column->add_child(summary);
+    ItemList *list = memnew(ItemList);
+    list->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+    column->add_child(list);
+    list->connect(SNAME("item_activated"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_analysis_select).bind(list, dialog));
+    auto add = [list](const String &p_text, Node *p_source) {
+        const int row = list->add_item(p_text);
+        list->set_item_tooltip(row, p_text);
+        if (p_source) list->set_item_metadata(row, int64_t(p_source->get_instance_id()));
+        else {
+            list->set_item_selectable(row, false);
+            list->set_item_custom_fg_color(row, Color(0.39, 0.81, 0.99));
+        }
+    };
+    Vector<Node *> nodes;
+    nodes.push_back(project);
+    HashMap<String, int64_t> counts;
+    int64_t total = 0;
+    int events = 0, generators = 0, uncertain = 0;
+    add("PLACEMENTS    /    double-click a row to select its source", nullptr);
+    for (int i = 0; i < nodes.size(); i++) {
+        Node *node = nodes[i];
+        for (int j = 0; j < node->get_child_count(); j++) nodes.push_back(node->get_child(j));
+        auto *entity = Object::cast_to<EDF6MissionEntity3D>(node);
+        if (!entity) continue;
+        const String type = entity->get_entity_type();
+        const String path = entity->get_resource_path();
+        const bool group = type.begins_with("enemy_group") || type.begins_with("flying_enemy_group");
+        const bool single = type == "enemy" || type == "enemy_spawn" || type == "enemy2";
+        String amount;
+        if (single || group) {
+            const int quantity = single ? 1 : entity->get_count();
+            if (quantity > 0 && !path.is_empty()) {
+                counts[path] += quantity;
+                total += quantity;
+                amount = itos(quantity) + " x ";
+            } else {
+                uncertain++;
+                amount = "unresolved | ";
+            }
+        } else if (type.contains("enemy_squad") || type == "transporter" || type == "special_native_object") {
+            amount = "excluded: composite or scripted | ";
+            uncertain++;
+        }
+        add(entity->get_entity_id() + "  |  " + type + "  |  " + amount + path, entity);
+        if (entity->get_generator_profile() == "incoming_anchor") {
+            generators++;
+            add("    Generator: " + entity->get_generator_enemy_resource() + "  |  slots: " + itos(entity->get_generator_active_slots()), entity);
+        }
+    }
+    add("DECLARED ENEMIES    /    by resource", nullptr);
+    for (const auto &pair : counts) add(itos(pair.value) + " x " + pair.key, nullptr);
+    add("EVENTS AND CONDITIONS    /    start: " + project->get_start_event_id(), nullptr);
+    HashMap<String, int64_t> instant;
+    int64_t per_call = 0;
+    for (Node *node : nodes) {
+        if (auto *event = Object::cast_to<EDF6MissionEvent>(node)) {
+            events++;
+            add(event->get_event_id() + "  |  " + event->get_event_type(), event);
+        } else if (auto *reg = Object::cast_to<EDF6MissionEventRegistration>(node)) {
+            add(reg->get_registration_id() + "  ->  " + reg->get_target_event_id(), reg);
+        } else if (auto *factor = Object::cast_to<EDF6MissionFactor>(node)) {
+            const auto *owner = _edf6_navigation_owning_event(factor);
+            add((owner ? owner->get_event_id() : String()) + "  |  " + factor->get_factor_type() + "  " + factor->get_target_ref(), factor);
+        } else if (auto *action = Object::cast_to<EDF6MissionAction>(node)) {
+            const String type = action->get_action_type();
+            const auto *owner = _edf6_navigation_owning_event(action);
+            String text = (owner ? owner->get_event_id() : String()) + "  |  " + type + "  " + action->get_target_ref();
+            if (type == "set_enemy_generator" || type == "set_instant_enemy_generator") {
+                generators++;
+                const String quantity = action->get_generator_count_expression().strip_edges();
+                const String resource = action->get_generator_resource_path();
+                text += "  |  " + quantity + " x " + resource;
+                if (type == "set_instant_enemy_generator" && quantity.is_valid_int() && quantity.length() <= 9 && quantity.to_int() > 0) {
+                    instant[resource] += quantity.to_int();
+                    per_call += quantity.to_int();
+                }
+            }
+            add(text, action);
+        }
+    }
+    if (!instant.is_empty()) {
+        add("INSTANT GENERATORS    /    " + itos(per_call) + " if each literal call runs once (separate from placements)", nullptr);
+        for (const auto &pair : instant) add(itos(pair.value) + " x " + pair.key, nullptr);
+    }
+    summary->set_size(Size2(870, 80));
+    summary->set_max_lines_visible(6);
+    summary->set_text(vformat("%d declared enemies  |  %d events  |  %d generator definitions  |  %d unresolved or composite placements\n", total, events, generators, uncertain) +
+        "Each simple enemy placement is counted once, even in conditional events. Generators, repeat activations and scripted spawns are excluded. This is not a runtime total." +
+        (project->get_source_mode() == "imported_lossless" ? String(" Imported mission: only recognized visual nodes are included.") : String()));
+    editor->get_base_control()->add_child(dialog);
+    dialog->popup_centered_clamped(Size2i(890, 560));
+    dialog->connect(SNAME("visibility_changed"), callable_mp(static_cast<Node *>(dialog), &Node::queue_free), CONNECT_ONE_SHOT);
 }
 
 void EDF6MissionStudioEditorPlugin::_refresh_mission_event_view(const String &p_filter) {
@@ -10409,6 +10837,7 @@ void EDF6MissionStudioEditorPlugin::_add_wave_after_selected_event_internal(bool
 
     Node *entities = _find_child_named(project, "Entities"); if (!entities) entities = project;
     Node *events = _find_child_named(project, "Event Graph"); if (!events) events = project;
+    _checkpoint_mission(root, "before-wave");
     const Dictionary source_before = _capture_storage_state(source_event);
     HashSet<String> reserved;
     auto fresh = [&](const String &p_base) { return _edf6_safe_unique_copy_ref(project, reserved, p_base); };
@@ -10855,6 +11284,7 @@ void EDF6MissionStudioEditorPlugin::_set_selected_rmpa_enabled(bool p_enabled) {
         }
     }
     if (changes.is_empty()) { _set_status("All selected RMPA placements already have the requested state."); return; }
+    _checkpoint_mission(scene_root, "before-rmpa");
     // Complete preflight above; only now mutate the selected authoring nodes.
     for (Object *object : changes) {
         if (EDF6MissionRoute3D *n = Object::cast_to<EDF6MissionRoute3D>(object)) n->set_rmpa_enabled(p_enabled);
@@ -11420,12 +11850,13 @@ void EDF6MissionStudioEditorPlugin::_mission_recipe_import_selected(const String
     for (int i = 0; i < templates.size(); i++) {
         if (templates[i].get_type() != Variant::DICTIONARY) { _set_status("Compound Recipe contains a non-object template."); return; }
         const Dictionary encoded = templates[i];
-        if (!_edf6_k63_validate_recipe_tree(encoded, String(), raw_nodes, conversion_error)) {
-            _set_status("Compound Recipe input structure refused: " + conversion_error); return;
-        }
         Dictionary decoded;
         if (!_edf6_k63_recipe_convert_tree(encoded, false, decoded, conversion_error)) {
             _set_status("Compound Recipe import refused: " + conversion_error); return;
+        }
+        // The stored form writes an empty string as "s:", so only the decoded values can be checked.
+        if (!_edf6_k63_validate_recipe_tree(decoded, String(), raw_nodes, conversion_error)) {
+            _set_status("Compound Recipe input structure refused: " + conversion_error); return;
         }
         typed_templates.push_back(decoded);
     }
@@ -13038,6 +13469,7 @@ void EDF6MissionStudioEditorPlugin::_studio_create_new_map(const Dictionary &p_s
             args.push_back("--hall-height"); args.push_back(String::num((double)p_spec["cave_hall_height"]));
             args.push_back("--tunnel-radius"); args.push_back(String::num((double)p_spec["cave_tunnel_radius"]));
             args.push_back("--roughness"); args.push_back(String::num((double)p_spec["cave_roughness"]));
+            args.push_back("--waves"); args.push_back(String::num((double)p_spec["cave_waves"]));
             args.push_back("--seed"); args.push_back(itos((int)p_spec["cave_seed"]));
             args.push_back("--rocks"); args.push_back(itos((int)p_spec["cave_rocks"]));
         }
@@ -16698,6 +17130,9 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
     boundary->set_text("Map-owned scenery (buildings, lamp posts, parked map cars, vegetation, debris) is placed in Map Studio. Mission Studio may target an already-placed prop through a Map Ref, but does not duplicate map placement.");
     boundary->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
     workspace->add_child(boundary);
+    // Keep the content drawer compact. The scope hint lives on the Objects tab.
+    toolbar->hide();
+    boundary->hide();
 
     HBoxContainer *filters = memnew(HBoxContainer);
     filters->set_h_size_flags(Control::SIZE_EXPAND_FILL);
@@ -16803,7 +17238,7 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
     mission_dialogue_domain_option->connect(SNAME("item_selected"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_mission_dialogue_domain_selected));
     dialogue_filter_row->add_child(mission_dialogue_domain_option);
     mission_dialogue_filter_edit = memnew(LineEdit);
-    mission_dialogue_filter_edit->set_placeholder("Search voice/dialog key, call kind, mission path or target-ref hint...");
+    mission_dialogue_filter_edit->set_placeholder("Search caption, key, mission or call...");
     mission_dialogue_filter_edit->set_h_size_flags(Control::SIZE_EXPAND_FILL);
     mission_dialogue_filter_edit->connect(SNAME("text_changed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_mission_dialogue_filter_changed));
     dialogue_filter_row->add_child(mission_dialogue_filter_edit);
@@ -16812,6 +17247,7 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
     mission_dialogue_apply_button->set_tooltip_text("Generated missions only. Applies the selected proven key to one compatible Voice/RadioVoice/Talk or Dialog Action using native Undo. Imported Lossless and Expert Source remain source-authoritative.");
     mission_dialogue_apply_button->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_apply_selected_dialogue_key));
     dialogue_filter_row->add_child(mission_dialogue_apply_button);
+    _add_sound_buttons(dialogue_filter_row, false);
     Button *dialogue_find_uses = memnew(Button);
     dialogue_find_uses->set_text("Find Current Uses");
     dialogue_find_uses->set_tooltip_text("Search the current canonical mission scene and MISSION.AC for this selected key using the existing Global Search index. Shipping provenance is not treated as the current editable mission.");
@@ -16820,11 +17256,13 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
     mission_dialogue_custom_key_edit = memnew(LineEdit);
     mission_dialogue_custom_key_edit->set_placeholder("Custom voice/dialog key or subtitle text...");
     mission_dialogue_custom_key_edit->set_custom_minimum_size(Size2(200, 0));
-    dialogue_filter_row->add_child(mission_dialogue_custom_key_edit);
+    auto *custom_row = memnew(HBoxContainer);
+    mission_dialogue_custom_key_edit->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    custom_row->add_child(mission_dialogue_custom_key_edit);
     Button *dialogue_custom_apply = memnew(Button);
     dialogue_custom_apply->set_text("Apply Custom Voice/Subtitle");
     dialogue_custom_apply->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_apply_custom_dialogue_key));
-    dialogue_filter_row->add_child(dialogue_custom_apply);
+    custom_row->add_child(dialogue_custom_apply);
 
     HBoxContainer *dialogue_body = memnew(HBoxContainer);
     dialogue_body->set_h_size_flags(Control::SIZE_EXPAND_FILL);
@@ -16839,8 +17277,16 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
     mission_dialogue_detail_label = memnew(Label);
     mission_dialogue_detail_label->set_custom_minimum_size(Size2(320, 110));
     mission_dialogue_detail_label->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
-    mission_dialogue_detail_label->set_text("Select a shipping-used key. Subtitle text and resolved speaker names remain unavailable until their local EDF6 table mapping is proven; This browser never invents them.");
-    dialogue_body->add_child(mission_dialogue_detail_label);
+    mission_dialogue_detail_label->set_text("Select a line to compare captions.");
+    ScrollContainer *captions = memnew(ScrollContainer);
+    captions->set_horizontal_scroll_mode(ScrollContainer::SCROLL_MODE_DISABLED);
+    captions->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    captions->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+    captions->set_custom_minimum_size(Size2(320, 155));
+    mission_dialogue_detail_label->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    captions->add_child(mission_dialogue_detail_label);
+    dialogue_body->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+    dialogue_body->add_child(captions);
 
     HSeparator *audio_separator = memnew(HSeparator);
     workspace->add_child(audio_separator);
@@ -16849,7 +17295,7 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
     workspace->add_child(audio_title_row);
     Label *audio_title = memnew(Label);
     audio_title->set_text("BGM / SE SHIPPING USAGE");
-    audio_title->set_tooltip_text("Read-only catalog of literal BGM and PlaySe IDs actually used by local shipping MISSION.AC files. Resource paths and audio previews are not guessed from IDs.");
+    audio_title->set_tooltip_text("Read-only catalog of literal BGM and PlaySe IDs actually used by local shipping MISSION.AC files. Play looks for the recording in the game's own sound banks.");
     audio_title_row->add_child(audio_title);
     mission_audio_info_label = memnew(Label);
     mission_audio_info_label->set_text("Choose/index the EDF6 installation to derive shipping BGM/SE usage.");
@@ -16876,6 +17322,7 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
     mission_audio_apply_button->set_tooltip_text("Generated missions only. Applies a proven shipping-used key to one compatible BGM/BGM2/CrossFadeBgm or PlaySe Action using native Undo.");
     mission_audio_apply_button->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_apply_selected_audio_key));
     audio_filter_row->add_child(mission_audio_apply_button);
+    _add_sound_buttons(audio_filter_row, true);
     Button *audio_find_uses = memnew(Button);
     audio_find_uses->set_text("Find Current Uses");
     audio_find_uses->set_tooltip_text("Search the current canonical mission scene and MISSION.AC for this selected BGM/SE key using existing Global Search. No shipping-source offset is invented.");
@@ -16903,7 +17350,7 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
     mission_audio_detail_label = memnew(Label);
     mission_audio_detail_label->set_custom_minimum_size(Size2(320, 100));
     mission_audio_detail_label->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
-    mission_audio_detail_label->set_text("Select a shipping-used BGM/SE key. Actual audio resource paths, friendly titles and preview playback remain unavailable until their local EDF6 mapping is independently proven.");
+    mission_audio_detail_label->set_text("Select a shipping-used BGM/SE key. Play finds the recording in the banks of the game.");
     audio_body->add_child(mission_audio_detail_label);
 
     // OPT16 / HF5.30: task tabs keep the Assets workspace shallow. This mirrors
@@ -16928,6 +17375,7 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
     asset_task_tabs->add_child(asset_objects_page);
     asset_task_tabs->add_child(asset_dialogue_page);
     asset_task_tabs->add_child(asset_audio_page);
+    asset_task_tabs->set_tab_tooltip(0, boundary->get_text());
     workspace->add_child(asset_task_tabs);
     workspace->move_child(asset_task_tabs, 2);
     auto move_asset_control = [](Control *p_control, Control *p_target) {
@@ -16935,11 +17383,14 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_assets_workspace() {
         if (Node *old_parent = p_control->get_parent()) old_parent->remove_child(p_control);
         p_target->add_child(p_control);
     };
+    EDF6Favorites::attach(asset_objects_page, mission_asset_list, mission_asset_filter_edit);
+    EDF6Favorites::attach(asset_dialogue_page, mission_dialogue_list, mission_dialogue_filter_edit);
     move_asset_control(filters, asset_objects_page);
     move_asset_control(body, asset_objects_page);
     move_asset_control(dialogue_title_row, asset_dialogue_page);
     move_asset_control(dialogue_filter_row, asset_dialogue_page);
     move_asset_control(dialogue_body, asset_dialogue_page);
+    asset_dialogue_page->add_child(custom_row);
     move_asset_control(audio_title_row, asset_audio_page);
     move_asset_control(audio_filter_row, asset_audio_page);
     move_asset_control(audio_body, asset_audio_page);
@@ -17030,6 +17481,11 @@ void EDF6MissionStudioEditorPlugin::_attach_mission_events_workspace() {
     refresh->set_text("Refresh");
     refresh->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_refresh_mission_events_workspace));
     toolbar->add_child(refresh);
+    Button *analysis = memnew(Button);
+    analysis->set_text("Analyze mission");
+    analysis->set_tooltip_text("Inspect declared groups, enemy counts, events, conditions and generators. Activate a row to select its source.");
+    analysis->connect(SNAME("pressed"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_show_mission_analysis));
+    toolbar->add_child(analysis);
     Button *arrange = memnew(Button);
     arrange->set_text("Arrange");
     arrange->set_tooltip_text("Arrange the canonical event layout and save the resulting positions.");
@@ -19151,6 +19607,7 @@ void EDF6MissionStudioEditorPlugin::_mission_ac_discard_expert_source() {
         return;
     }
     const Dictionary undo_before = _capture_storage_state(project);
+    _checkpoint_mission(scene_root, "before-discard");
     project->set_source_mode(origin);
     project->set_expert_origin_mode(String());
     project->set_expert_base_ac_text(String());
@@ -19686,9 +20143,20 @@ void EDF6MissionStudioEditorPlugin::_suite_refresh_map_page() {
     _suite_refresh_map_asset_library();
 }
 
+Dictionary EDF6MissionStudioEditorPlugin::studio_preview_unit(const String &p_path) {
+    Dictionary result;
+    String info = "Mission preview is unavailable.";
+    if (auto *gizmo = Object::cast_to<EDF6MissionSemanticGizmoPlugin>(mission_semantic_gizmo_plugin.ptr())) {
+        const Ref<ArrayMesh> mesh = gizmo->unit_mesh(p_path, String(), info);
+        if (mesh.is_valid()) result["mesh"] = mesh;
+    }
+    result["description"] = info;
+    return result;
+}
+
 void EDF6MissionStudioEditorPlugin::_refresh_unit_preview_context(Node *p_scene_root) {
     if (auto *gizmo = Object::cast_to<EDF6MissionSemanticGizmoPlugin>(mission_semantic_gizmo_plugin.ptr())) {
-        gizmo->set_unit_preview_bundle(bundle_project_loaded ? bundle_project : EDF6BundleProject::Project());
+        gizmo->set_unit_preview_bundle(bundle_project_loaded ? bundle_project : EDF6BundleProject::Project(), selected_game_dir);
         Vector<Node *> pending;
         if (p_scene_root) pending.push_back(p_scene_root);
         while (!pending.is_empty()) {
@@ -24651,7 +25119,23 @@ static const EDF6MenuEntry EDF6_MENU_ENTRIES[] = {
     { 7, "Import MISSION.AC...", "Import MISSION.AC..." },
     { 13, "Open MISSION.AC Source", "@ac" },
     { -1, nullptr, nullptr },
+    { 40, "Event Templates...", "@tool_templates" },
+    { 63, "Story Subtitles...", "@tool_subtitles" },
+    { 41, "Weather Change...", "@tool_weather" },
+    { 42, "Mission Picture from 3D View...", "@tool_picture" },
+    { 48, "Sounds of the Game...", "@tool_sounds" },
+    { -1, nullptr, nullptr },
+    { 45, "Campaign...", "@tool_campaign" },
+    { 43, "Check Bundle...", "@tool_check" },
+    { 46, "Files of the Bundle...", "@tool_files" },
+    { 49, "Plugins of the Bundle...", "@tool_plugins" },
+    { 47, "Build Several...", "@tool_batch" },
+    { -1, nullptr, nullptr },
     { 14, "Search and Find References", "@search" },
+    { 62, "Weather Profiles...", "@weather_profiles" },
+    { 61, "Materials for Selection...", "@variant_materials" },
+    { 44, "Find in Project...", "@tool_search" },
+    { 24, "Batch edit selection...", "@batch" },
     { 8, "Start Page...", "@start" },
     { 9, "Refresh Asset Index", "Refresh source indexes and Field catalog" },
     { 16, "Shared Folders...", "@folders" },
@@ -24665,6 +25149,7 @@ static const EDF6MenuEntry EDF6_MENU_ENTRIES[] = {
 
 static const EDF6MenuEntry EDF6_MENU_RECOVERY[] = {
     { 20, "Snapshot Now", "Snapshot Now" },
+    { 23, "Mission history...", "@history" },
     { 21, "Export Recovery Copy...", "Export Recovery Copy..." },
     { 22, "Clear Recovery", "Clear Recovery" },
 };
@@ -24727,6 +25212,17 @@ void EDF6MissionStudioEditorPlugin::_studio_edf6_menu_pressed(int p_id) {
     const char *target = _edf6_menu_target(p_id);
     if (!target) return;
     const String t = String::utf8(target);
+    if (EDF6ProjectTools::run(t) || EDF6SoundTools::run(t)) return;
+    if (t == "@weather_profiles") {
+        if (auto *maps = EDF6NativeMapSelectionPlugin::get_singleton()) maps->open_weather_profiles();
+        return;
+    }
+    if (t == "@variant_materials") {
+        if (auto *materials = EDF6NativeMaterialEditor::get_singleton()) materials->open_selection();
+        return;
+    }
+    if (t == "@history") { _show_mission_history(); return; }
+    if (t == "@batch") { _show_mission_batch(); return; }
     if (t == "@start") {
         _studio_show_welcome();
         return;
@@ -25259,6 +25755,16 @@ void EDF6MissionStudioEditorPlugin::studio_inspector_action(const String &p_acti
         _studio_preflight_pressed();
         return;
     }
+    if (p_action == "play_sound") {
+        String key;
+        const String domain = action_sound(node, key);
+        _play_sound(domain, key);
+        return;
+    }
+    if (p_action == "stop_sound") {
+        _stop_sound();
+        return;
+    }
     if (p_action == "mission_add_to_bundle" || p_action == "mission_map_copy") {
         _studio_mission_action(p_action);
         return;
@@ -25339,6 +25845,7 @@ Variant EDF6MissionStudioEditorPlugin::_studio_mission_asset_drag_data(const Poi
     Dictionary data;
     data["edf6_studio_drag"] = "mission_asset";
     data["row"] = row;
+    data["unit_resource"] = item.virtual_path;
     Label *preview = memnew(Label);
     preview->set_text("Place " + item.display_name);
     mission_asset_list->set_drag_preview(preview);
@@ -25417,6 +25924,11 @@ bool EDF6MissionStudioEditorPlugin::_studio_drop_world_position(int p_viewport, 
             return false; // Shared map assets are placed on real source surfaces only.
         }
     }
+    // Mission on a game map or a map copy: what the cursor points at, also the floor of a cave far below Y=0.
+    if (EDF6NativeModelLibrary::surface_under(root, origin, normal, Object::cast_to<Node>(ObjectDB::get_instance(studio_drag_ghost_id)), r_world)) {
+        r_surface = "source surface";
+        return true;
+    }
     // Mission scenes without an authored Map Source: explicit ground-plane fallback.
     Vector3 plane_hit;
     if (Plane(Vector3(0, 1, 0), 0.0f).intersects_ray(origin, normal, &plane_hit)) {
@@ -25453,26 +25965,34 @@ bool EDF6MissionStudioEditorPlugin::_studio_drop_can_drop(const Point2 &p_positi
             box->set_size(Vector3(2, 2, 2));
             mesh = box;
         } else {
-            Ref<CylinderMesh> cylinder;
-            cylinder.instantiate();
-            cylinder->set_top_radius(1.0f);
-            cylinder->set_bottom_radius(1.0f);
-            cylinder->set_height(2.0f);
-            mesh = cylinder;
+            const Dictionary preview = studio_preview_unit(data.get("unit_resource", String()));
+            if (preview.has("mesh")) {
+                mesh = preview["mesh"];
+            } else {
+                _set_status("Placement marker: " + String(preview["description"]));
+                Ref<CylinderMesh> cylinder;
+                cylinder.instantiate();
+                cylinder->set_top_radius(1.0f);
+                cylinder->set_bottom_radius(1.0f);
+                cylinder->set_height(2.0f);
+                mesh = cylinder;
+            }
         }
         ghost->set_mesh(mesh);
-        Ref<StandardMaterial3D> material;
-        material.instantiate();
-        material->set_shading_mode(BaseMaterial3D::SHADING_MODE_UNSHADED);
-        material->set_transparency(BaseMaterial3D::TRANSPARENCY_ALPHA);
-        material->set_albedo(Color(0.3f, 0.85f, 1.0f, 0.45f));
-        ghost->set_material_override(material);
+        if (!Object::cast_to<ArrayMesh>(mesh.ptr())) {
+            Ref<StandardMaterial3D> material;
+            material.instantiate();
+            material->set_shading_mode(BaseMaterial3D::SHADING_MODE_UNSHADED);
+            material->set_transparency(BaseMaterial3D::TRANSPARENCY_ALPHA);
+            material->set_albedo(Color(0.3f, 0.85f, 1.0f, 0.45f));
+            ghost->set_material_override(material);
+        }
         root->add_child(ghost, false, Node::INTERNAL_MODE_BACK);
         studio_drag_ghost_id = ghost->get_instance_id();
     }
     if (ghost) {
         ghost->set_visible(hit);
-        if (hit) ghost->set_global_position(world + Vector3(0, 1, 0));
+        if (hit) ghost->set_global_position(Object::cast_to<ArrayMesh>(ghost->get_mesh().ptr()) ? world : world + Vector3(0, 1, 0));
     }
     return hit;
 }
@@ -25505,6 +26025,13 @@ void EDF6MissionStudioEditorPlugin::_studio_drop(const Point2 &p_position, const
         }
         _suite_place_shared_map_asset_at(map, root, asset, &world);
     } else if (kind == "mission_asset") {
+        const int row = data.get("row", -1);
+        if (!mission_asset_list || row < 0 || row >= mission_asset_visible_indices.size() ||
+                mission_asset_items[mission_asset_visible_indices[row]].virtual_path != String(data.get("unit_resource", ""))) {
+            _set_status("Drop cancelled: the asset list changed.");
+            return;
+        }
+        mission_asset_list->select(row);
         _add_selected_asset_to_mission_at(&world);
         if (surface != "source surface") {
             _set_status("Placed on the " + surface + " (no authored source surface under the cursor). Adjust height with the gizmo if needed.");
@@ -26334,8 +26861,10 @@ void EDF6MissionStudioEditorPlugin::_notification(int p_what) {
             bundle_tree = memnew(Tree);
             bundle_tree->set_custom_minimum_size(Size2(0, 300));
             bundle_tree->set_hide_root(false);
-            bundle_tree->set_tooltip_text("Interactive project tree: click a bundle, pack, mission, or asset to edit that item.");
+            bundle_tree->set_tooltip_text("Click a bundle, pack, mission or asset to edit it. Drag a mission to change its place or its pack.");
             bundle_tree->connect(SNAME("item_selected"), callable_mp(this, &EDF6MissionStudioEditorPlugin::_bundle_tree_selected));
+            EDF6ProjectTools::attach(this, bundle_tree);
+            EDF6SoundTools::attach(this);
             product_root->add_child(bundle_tree);
 
             HFlowContainer *bundle_mission_source_row = memnew(HFlowContainer);
@@ -27631,7 +28160,7 @@ Button *recheck_selected=memnew(Button);recheck_selected->set_text("Recheck Sele
             mission_assets_dock->set_available_layouts(EditorDock::DOCK_LAYOUT_HORIZONTAL);
             mission_assets_dock->set_closable(true);
             mission_assets_dock->set_auto_translate_mode(Node::AUTO_TRANSLATE_MODE_DISABLED);
-            mission_assets_dock->set_custom_minimum_size(Size2(0, 140));
+            mission_assets_dock->set_custom_minimum_size(Size2(0, 360));
             ScrollContainer *mission_assets_scroll = memnew(ScrollContainer);
             mission_assets_scroll->set_h_size_flags(Control::SIZE_EXPAND_FILL);
             mission_assets_scroll->set_v_size_flags(Control::SIZE_EXPAND_FILL);

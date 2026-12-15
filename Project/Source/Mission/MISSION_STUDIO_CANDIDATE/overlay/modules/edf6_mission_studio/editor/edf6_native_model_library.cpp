@@ -433,10 +433,10 @@ Vector3 EDF6NativeModelLibrary::_place_in_view(EDF6MapProject3D *p_root) {
 	const Vector3 origin = camera->get_global_position();
 	const Vector3 direction = -camera->get_global_basis().get_column(2).normalized();
 	Vector3 point;
-	return _surface_under(p_root, origin, direction, nullptr, point) ? point : origin + direction * (real_t)20.0;
+	return surface_under(p_root, origin, direction, nullptr, point) ? point : origin + direction * (real_t)20.0;
 }
 
-bool EDF6NativeModelLibrary::_surface_under(Node *p_root, const Vector3 &p_origin, const Vector3 &p_direction, const Node *p_skip, Vector3 &r_point) {
+bool EDF6NativeModelLibrary::surface_under(Node *p_root, const Vector3 &p_origin, const Vector3 &p_direction, const Node *p_skip, Vector3 &r_point) {
 	const Vector3 origin = p_origin;
 	const Vector3 direction = p_direction;
 	real_t best = 2000.0;
@@ -463,7 +463,20 @@ bool EDF6NativeModelLibrary::_surface_under(Node *p_root, const Vector3 &p_origi
 		}
 		const Ref<TriangleMesh> triangles = mesh->get_mesh()->generate_triangle_mesh();
 		Vector3 point, normal;
-		if (triangles.is_valid() && triangles->intersect_ray(from, along, point, normal)) {
+		// Terrain is drawn from its upper side only: from outside a cave its floor is seen through the ceiling.
+		const bool one_sided = mesh->get_parent() && mesh->get_parent()->has_meta(SNAME("edf6_native_field_fmb_source_sha256"));
+		int32_t face = -1;
+		// intersect_ray() turns the normal towards the ray, so the side is read from the triangle itself.
+		auto unseen = [&]() {
+			const TriangleMesh::Triangle &t = triangles->get_triangles()[face];
+			const Vector<Vector3> &v = triangles->get_vertices();
+			return Face3(v[t.indices[0]], v[t.indices[1]], v[t.indices[2]]).get_plane().get_normal().dot(along) > 0.0;
+		};
+		bool met = triangles.is_valid() && triangles->intersect_ray(from, along, point, normal, nullptr, &face);
+		for (int layer = 0; met && one_sided && unseen(); layer++) {
+			met = layer < 64 && triangles->intersect_ray(point + along * 0.01, along, point, normal, nullptr, &face);
+		}
+		if (met) {
 			const real_t distance = origin.distance_to(mesh->get_global_transform().xform(point));
 			if (distance < best) {
 				best = distance;
@@ -716,7 +729,7 @@ EditorPlugin::AfterGUIInput EDF6NativeModelLibrary::forward_3d_gui_input(Camera3
 		const uint64_t now = OS::get_singleton()->get_ticks_msec();
 		if (motion->get_button_mask().is_empty() && now - ghost_moved_msec >= 30) {
 			Vector3 point;
-			if (_surface_under(root, p_camera->project_ray_origin(motion->get_position()), p_camera->project_ray_normal(motion->get_position()), ghost, point)) {
+			if (surface_under(root, p_camera->project_ray_origin(motion->get_position()), p_camera->project_ray_normal(motion->get_position()), ghost, point)) {
 				ghost->set_global_position(point);
 			}
 			ghost_moved_msec = OS::get_singleton()->get_ticks_msec();
@@ -725,7 +738,7 @@ EditorPlugin::AfterGUIInput EDF6NativeModelLibrary::forward_3d_gui_input(Camera3
 	}
 	if (button.is_valid() && button->get_button_index() == MouseButton::LEFT && button->is_pressed() && !button->is_alt_pressed()) {
 		Vector3 point;
-		if (_surface_under(root, p_camera->project_ray_origin(button->get_position()), p_camera->project_ray_normal(button->get_position()), ghost, point)) {
+		if (surface_under(root, p_camera->project_ray_origin(button->get_position()), p_camera->project_ray_normal(button->get_position()), ghost, point)) {
 			ghost->set_global_position(point);
 		}
 		ghost_release_pending = true;

@@ -93,6 +93,11 @@ void EDF6StudioInspectorActionsPlugin::parse_begin(Object *p_object) {
     if (kind == "event") {
         _add_action(bar, "Open in Events", "Show this Event / Registration / Factor / Action in the Events graph.", "related_events", target);
     }
+    String sound;
+    if (!EDF6MissionStudioEditorPlugin::action_sound(p_object, sound).is_empty()) {
+        _add_action(bar, "Play Sound", "Play what this action plays, from the game's sound banks.", "play_sound", target);
+        _add_action(bar, "Stop", "Stop the sound.", "stop_sound", target);
+    }
     if (kind == "route") {
         _add_action(bar, "Add Point After", "Insert a Route Point after the selected point (existing undoable operation).", "add_point_after", target);
     }
@@ -122,7 +127,7 @@ void EDF6StudioInspectorActionsPlugin::parse_begin(Object *p_object) {
         materials->set_auto_translate_mode(Node::AUTO_TRANSLATE_MODE_DISABLED);
         materials->set_theme_type_variation(SNAME("FlatButton"));
         materials->set_text("Materials and Textures...");
-        materials->set_tooltip_text("Change colours, roughness and textures of this model. Every object of the map copy that uses the model changes.");
+        materials->set_tooltip_text("Change colours, roughness and textures of this model. Create a private variant first to change only this object or the selection.");
         materials->connect(SNAME("pressed"), callable_mp(EDF6NativeMaterialEditor::get_singleton(), &EDF6NativeMaterialEditor::open_for_object).bind(target));
         bar->add_child(materials);
     }

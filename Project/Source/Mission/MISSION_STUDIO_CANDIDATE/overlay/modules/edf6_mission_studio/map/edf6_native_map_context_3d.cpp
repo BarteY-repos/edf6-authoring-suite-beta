@@ -1,6 +1,7 @@
 #include "edf6_native_map_context_3d.h"
 #include "../core/edf6_native_map_preview.h"
 #include "core/config/engine.h"
+#include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "core/io/json.h"
 #include "core/io/dir_access.h"
@@ -19,6 +20,7 @@
 #include "scene/resources/camera_attributes.h"
 #include "core/io/image.h"
 #include "scene/resources/image_texture.h"
+#include "scene/main/scene_tree.h"
 #include "scene/main/viewport.h"
 #include "scene/resources/material.h"
 #include "scene/resources/3d/primitive_meshes.h"
@@ -348,7 +350,7 @@ void EDF6NativeMapContext3D::_update_native_tone_exposure() {
     if (w < 8 || h < 8) return;
     // Displayed values are scene * exposure (no output gamma in this chain); undo the
     // current exposure to recover scene values. LDR readback clamps very bright pixels.
-    const float applied = MAX(0.0001f, preview_exposure * native_tone_exposure);
+    const float applied = MAX(0.0001f, _exposure());
     const float rgb_max = MAX(0.01f, native_tone[1]);
     // Native order (metoxys notes): cap each pixel's RGB length at Mmax, average RGB over the
     // centre crop, then take luminance of the average.
@@ -390,10 +392,7 @@ void EDF6NativeMapContext3D::_approach_native_tone_exposure(double p_delta) {
     const float difference = native_tone_target - native_tone_exposure;
     if (Math::abs(difference) < 0.001f * native_tone_exposure) return;
     native_tone_exposure += difference * (1.0f - Math::exp(-float(MIN(p_delta, 0.1)) / 1.0f));
-    native_tone_env->set_tonemap_exposure(preview_exposure * native_tone_exposure);
-    if (native_post_material.is_valid()) {
-        native_post_material->set_shader_parameter("exposure", preview_exposure * native_tone_exposure);
-    }
+    _apply_fog_and_exposure();
 }
 
 void EDF6NativeMapContext3D::_notification(int p_what) {
@@ -403,12 +402,15 @@ void EDF6NativeMapContext3D::_notification(int p_what) {
                 _update_native_tone_exposure();
             }
             _approach_native_tone_exposure(get_process_delta_time());
+            _follow_headlight();
         } break;
         case NOTIFICATION_POST_ENTER_TREE:
         case NOTIFICATION_ENTER_TREE: {
             if (!mac_path.is_empty() && !rab_path.is_empty() && !transient_preview_built) {
                 rebuild_transient_preview();
             }
+            // The light may have been switched while another scene tab was in front.
+            callable_mp(this, &EDF6NativeMapContext3D::_sync_work_light).call_deferred();
         } break;
     }
 }
@@ -496,6 +498,29 @@ bool EDF6NativeMapContext3D::rebuild_transient_preview() {
     return true;
 }
 
+// Update the temporary parsed copy, never the source MAE or cached assets.
+static void _profile_preview(const Dictionary &doc, const String &preset, const Dictionary &values) {
+    for (const Dictionary &top : Array(doc.get("variables", Array()))) {
+        if (String(top.get("name", "")).nocasecmp_to(preset) || String(top.get("type", "")) != "extra") continue;
+        const Dictionary profile = top["value"];
+        for (const Dictionary &field : Array(profile.get("variables", Array()))) {
+            for (const KeyValue<Variant, Variant> &kv : values) {
+                const PackedStringArray path = String(kv.key).split("/");
+                if (path.is_empty() || field.get("name", "") != path[0]) continue;
+                Dictionary node = field;
+                for (int i = 1; i < path.size(); ++i) {
+                    if (node.get("type", "") != "ptr") { node = Dictionary(); break; }
+                    const Array children = node["value"];
+                    const int index = path[i].to_int();
+                    if (index < 0 || index >= children.size()) { node = Dictionary(); break; }
+                    node = children[index];
+                }
+                if (node.get("type", "") == "double" && Math::is_finite(double(kv.value))) node["value"] = kv.value;
+            }
+        }
+    }
+}
+
 void EDF6NativeMapContext3D::_rebuild_preview_lighting() {
     Node *old_light_group = get_node_or_null(NodePath("PreviewLighting_Transient"));
     if (old_light_group) {
@@ -503,6 +528,7 @@ void EDF6NativeMapContext3D::_rebuild_preview_lighting() {
         memdelete(old_light_group);
     }
 
+    built_work_light = work_light;
     String weather_mae;
     String weather_rab;
     _resolve_weather_sources(weather_mae, weather_rab);
@@ -512,6 +538,9 @@ void EDF6NativeMapContext3D::_rebuild_preview_lighting() {
         String mae_error;
         const Dictionary mae_root = EDF6NativeWeatherEnv::load_weathers_from_mae(weather_mae, mae_error);
         if (!mae_root.is_empty()) {
+            if (has_meta("edf6_profile_preview")) {
+                _profile_preview(mae_root, preview_weather_variant, get_meta("edf6_profile_preview"));
+            }
             weather = _parse_weather_root(mae_root, preview_weather_variant);
             env_status += "Weather: " + weather_mae.get_file() + " preset '" + weather.preset_name + "'. ";
         } else {
@@ -670,7 +699,6 @@ void EDF6NativeMapContext3D::_rebuild_preview_lighting() {
         env->set_ambient_light_energy(1.0f);
         env->set_reflection_source(env_cube.is_valid() ? Environment::REFLECTION_SOURCE_SKY : Environment::REFLECTION_SOURCE_DISABLED);
         env->set_tonemapper(Environment::TONE_MAPPER_LINEAR);
-        env->set_tonemap_exposure(preview_exposure);
         // The native sky is drawn in the distant pass after deferred fog; fog does not cover it.
         env->set_fog_sky_affect(0.0f);
         // EDF6 shaders perform no gamma conversion and present into a non-sRGB UNORM target
@@ -691,10 +719,9 @@ void EDF6NativeMapContext3D::_rebuild_preview_lighting() {
         // (clamped to RGBLengthMax) over the central quarter, approached by lerpRate
         // per frame. Measured from the rendered view in NOTIFICATION_PROCESS.
         for (int i = 0; i < 5; i++) native_tone[i] = weather.tone[i];
-        native_tone_active = true;
+        native_tone_active = work_light == WORK_LIGHT_GAME;
         native_tone_env = env;
         native_tone_frame = 0;
-        env->set_tonemap_exposure(preview_exposure * native_tone_exposure);
         set_process(true);
         // Native bloom (_highBloom: strength above cutoff, luminance capped) is not modeled:
         // Godot glow over-amplifies a few HDR-bright surfaces into white blobs that the
@@ -705,12 +732,11 @@ void EDF6NativeMapContext3D::_rebuild_preview_lighting() {
     } else {
         native_tone_active = false;
         native_tone_env.unref();
-        set_process(false);
+        native_tone_exposure = 1.0f;
+        set_process(work_light == WORK_LIGHT_HEAD);
         env->set_tonemapper(Environment::TONE_MAPPER_ACES);
-        env->set_tonemap_exposure(preview_exposure);
         env_status += "Tone chain: legacy ACES preview. ";
     }
-    env->set_fog_enabled(preview_fog_enabled);
     env->set_fog_mode(Environment::FOG_MODE_DEPTH);
     env->set_fog_light_color(weather.valid ? weather.fog_color : Color(0.72f, 0.74f, 0.76f));
     // Without weather data the neutral fog only hints depth; the old 140-1400 m / 0.85 fog
@@ -724,7 +750,6 @@ void EDF6NativeMapContext3D::_rebuild_preview_lighting() {
         // amount (max-blend), then lerped toward _fog colour; the sky (distant pass) is not
         // fogged. Godot has no max-blend fog, so both run in one full-screen pass drawn
         // first among transparents (water/glass draw over it unfogged).
-        env->set_fog_enabled(false);
         static const char *fog_code = R"FOG(shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
@@ -792,12 +817,10 @@ void fragment() {
             fog_mat->set_shader_parameter("fog_color", weather.fog_raw_color);
             fog_mat->set_shader_parameter("fog_params", Vector3(weather.fog_raw_begin, MAX(1.0f, weather.fog_raw_end - weather.fog_raw_begin), weather.fog_raw_curve));
         }
-        if (weather.has_bloom) {
+        if (weather.has_bloom && work_light == WORK_LIGHT_GAME) {
             fog_mat->set_shader_parameter("high_bloom", Vector4(weather.high_bloom[0], weather.high_bloom[1], weather.high_bloom[2], weather.high_bloom[3]));
             fog_mat->set_shader_parameter("low_bloom", Vector4(weather.low_bloom[0], weather.low_bloom[1], weather.low_bloom[2], weather.low_bloom[3]));
         }
-        fog_mat->set_shader_parameter("fog_on", preview_fog_enabled);
-        fog_mat->set_shader_parameter("exposure", preview_exposure * native_tone_exposure);
         native_post_material = fog_mat;
         if (weather.has_bfog_raw) {
             fog_mat->set_shader_parameter("bfog_color", weather.bfog_color);
@@ -822,6 +845,28 @@ void fragment() {
         }
     }
 
+    if (work_light != WORK_LIGHT_GAME) {
+        // The same light everywhere, so a cave shows its walls. The headlight adds the shape: it shines where the view looks.
+        for (int i = 0; i < light_group->get_child_count(); i++) {
+            if (Light3D *light = Object::cast_to<Light3D>(light_group->get_child(i))) light->set_visible(false);
+        }
+        env->set_ambient_source(Environment::AMBIENT_SOURCE_COLOR);
+        env->set_ambient_light_color(Color(1, 1, 1));
+        env->set_ambient_light_energy(work_light == WORK_LIGHT_HEAD ? 0.35f : 1.0f);
+        env->set_reflection_source(Environment::REFLECTION_SOURCE_DISABLED);
+        // Without the correction to the game's output the dark rock textures get brighter and bright ones do not burn out.
+        env->set_adjustment_enabled(false);
+        if (work_light == WORK_LIGHT_HEAD) {
+            DirectionalLight3D *headlight = memnew(DirectionalLight3D);
+            headlight->set_name("PreviewHeadlight");
+            headlight->set_param(Light3D::PARAM_ENERGY, 1.0f);
+            headlight->set_param(Light3D::PARAM_SPECULAR, 0.0f);
+            headlight->set_sky_mode(DirectionalLight3D::SKY_MODE_LIGHT_ONLY);
+            light_group->add_child(headlight);
+        }
+        env_status += "Working light of the editor, not the map's light. ";
+    }
+
     WorldEnvironment *world_env = memnew(WorldEnvironment);
     world_env->set_name("PreviewWorldEnvironment");
     world_env->set_environment(env);
@@ -830,21 +875,60 @@ void fragment() {
     light_group->add_child(world_env);
 
     add_child(light_group);
+    add_to_group(SNAME("_edf6_map_light"));
+    _apply_fog_and_exposure();
+    _follow_headlight();
     preview_environment_status = env_status.strip_edges() + " Preview approximation, not EDF6 pixel parity.";
 }
 
 void EDF6NativeMapContext3D::set_preview_fog_enabled(bool p_enabled) {
     preview_fog_enabled = p_enabled;
+    _apply_fog_and_exposure();
+}
+
+void EDF6NativeMapContext3D::_apply_fog_and_exposure() {
     Node *light_group = get_node_or_null(NodePath("PreviewLighting_Transient"));
     if (!light_group) return;
     if (native_post_material.is_valid()) {
-        native_post_material->set_shader_parameter("fog_on", p_enabled);  // fog term of the native screen pass
-        return;
+        native_post_material->set_shader_parameter("fog_on", _fog_on());  // fog term of the native screen pass
+        native_post_material->set_shader_parameter("exposure", _exposure());
     }
     WorldEnvironment *world_env = Object::cast_to<WorldEnvironment>(light_group->get_node_or_null(NodePath("PreviewWorldEnvironment")));
     if (world_env && world_env->get_environment().is_valid()) {
-        world_env->get_environment()->set_fog_enabled(p_enabled);
+        world_env->get_environment()->set_fog_enabled(_fog_on() && native_post_material.is_null());
+        world_env->get_environment()->set_tonemap_exposure(_exposure());
     }
+}
+
+int EDF6NativeMapContext3D::work_light = EDF6NativeMapContext3D::WORK_LIGHT_GAME;
+bool EDF6NativeMapContext3D::work_fog = true;
+float EDF6NativeMapContext3D::work_brightness = 1.0f;
+
+void EDF6NativeMapContext3D::set_work_light(int p_light, bool p_fog, float p_brightness) {
+    work_light = CLAMP(p_light, (int)WORK_LIGHT_GAME, (int)WORK_LIGHT_FULL);
+    work_fog = p_fog;
+    work_brightness = Math::is_finite(p_brightness) ? CLAMP(p_brightness, 0.25f, 8.0f) : 1.0f;
+    SceneTree *tree = SceneTree::get_singleton();
+    if (!tree) return;
+    for (Node *node : tree->get_nodes_in_group(SNAME("_edf6_map_light"))) {
+        EDF6NativeMapContext3D *context = Object::cast_to<EDF6NativeMapContext3D>(node);
+        if (context) context->_sync_work_light();
+    }
+}
+
+void EDF6NativeMapContext3D::_sync_work_light() {
+    if (!is_inside_tree() || !has_node(NodePath("PreviewLighting_Transient"))) return;
+    if (built_work_light != work_light) _rebuild_preview_lighting();
+    else _apply_fog_and_exposure();
+}
+
+void EDF6NativeMapContext3D::_follow_headlight() {
+#ifdef TOOLS_ENABLED
+    if (!is_inside_tree()) return;
+    Node3D *light = Object::cast_to<Node3D>(get_node_or_null(NodePath("PreviewLighting_Transient/PreviewHeadlight")));
+    Node3DEditorViewport *view = light && Node3DEditor::get_singleton() ? Node3DEditor::get_singleton()->get_last_used_viewport() : nullptr;
+    if (view && view->get_camera_3d()) light->set_global_basis(view->get_camera_3d()->get_global_basis().orthonormalized());
+#endif
 }
 
 void EDF6NativeMapContext3D::set_preview_shadow_enabled(bool p_enabled) {

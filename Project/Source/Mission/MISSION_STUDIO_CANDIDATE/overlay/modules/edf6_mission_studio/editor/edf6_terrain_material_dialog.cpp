@@ -1,4 +1,5 @@
 #include "edf6_terrain_material_dialog.h"
+#include "edf6_favorites.h"
 
 #ifdef TOOLS_ENABLED
 
@@ -69,6 +70,7 @@ bool EDF6TerrainMaterialDialog::load_catalog(String &r_error) {
 }
 
 void EDF6TerrainMaterialDialog::_filter(const String &p_text) {
+	PackedStringArray favorites;
 	const PackedStringArray words = p_text.strip_edges().to_lower().split(" ", false);
 	static const char *modes[] = { "projected from above", "projected from two sides", "projected from three sides (rock, cave)" };
 	list->clear();
@@ -88,10 +90,14 @@ void EDF6TerrainMaterialDialog::_filter(const String &p_text) {
 			continue;
 		}
 		const Ref<Texture2D> *picture = pictures.getptr(material.get("thumbnail", ""));
-		const int item = list->add_item(title(material), picture ? *picture : Ref<Texture2D>());
+		const String key = vformat("terrain/%s/%s/%d", String(material.get("family", "")), String(material.get("fmb", "")), int(material.get("index", -1)));
+        if (!EDF6Favorites::visible(list, key)) continue;
+        favorites.push_back(key);
+        const int item = list->add_item(EDF6Favorites::label(key) + title(material), picture ? *picture : Ref<Texture2D>());
 		list->set_item_metadata(item, i);
 		list->set_item_tooltip(item, maps + "\n" + modes[CLAMP((int)material.get("mode", 0), 0, 2)]);
 	}
+	list->set_meta("edf6_material_keys", favorites);
 	count->set_text(vformat("%d of %d materials. Ctrl or Shift selects several.", list->get_item_count(), materials.size()));
 }
 
@@ -190,6 +196,7 @@ EDF6TerrainMaterialDialog::EDF6TerrainMaterialDialog() {
 	normal_picker->connect("file_selected", callable_mp(this, &EDF6TerrainMaterialDialog::_normal_selected));
 
 	list = memnew(ItemList);
+	EDF6Favorites::attach(column, list, search);
 	list->set_v_size_flags(Control::SIZE_EXPAND_FILL);
 	list->set_select_mode(ItemList::SELECT_MULTI);
 	list->set_icon_mode(ItemList::ICON_MODE_TOP);

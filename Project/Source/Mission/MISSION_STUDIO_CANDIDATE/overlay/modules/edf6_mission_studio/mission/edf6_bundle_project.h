@@ -56,6 +56,8 @@ public:
         String author;
         Vector<LogicalPack> packs;
         Vector<AssetRef> assets;
+        // DLLs that Mod Platform runs while the Bundle is installed. The file name is the one in <Bundle>/plugins.
+        Vector<String> plugins;
     };
 
     struct BuildSummary {

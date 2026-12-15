@@ -228,6 +228,7 @@ void EDF6NewMapDialog::_confirmed() {
 		spec["cave_hall_height"] = cave_height_spin->get_value();
 		spec["cave_tunnel_radius"] = cave_tunnel_spin->get_value();
 		spec["cave_roughness"] = cave_roughness_spin->get_value();
+		spec["cave_waves"] = cave_waves_spin->get_value();
 		spec["cave_seed"] = (int)cave_seed_spin->get_value();
 		spec["cave_rocks"] = (int)cave_rocks_spin->get_value();
 	}
@@ -376,6 +377,7 @@ EDF6NewMapDialog::EDF6NewMapDialog() {
 	cave_height_spin = add_spin("Hall Height:", 5, 60, 1, 13, " m", "Height of the dome above the flat hall floor.");
 	cave_tunnel_spin = add_spin("Tunnel Radius:", 2.5, 15, 0.5, 5, " m", "Half width of the tunnels; at most half of the hall radius and height.");
 	cave_roughness_spin = add_spin("Rock Roughness:", 0, 3, 0.1, 0.8, " m", "Bumps on walls and ceilings; floors stay flat.");
+	cave_waves_spin = add_spin("Rock Waves:", 0, 5, 0.1, 2.5, " m", "Large folds of walls and ceilings, like in the game's caves; floors stay flat. 0 gives even walls.");
 	cave_seed_spin = add_spin("Seed:", 0, 99999, 1, 503, "", "Another number gives other turns, rises and sizes.");
 	cave_rocks_spin = add_spin("Rocks:", 1, 3, 1, 2, "", "Triplanar rocks of IG_CAVE503: hall 1 gets rock 1, hall 2 rock 2, and so on; paint them later with Paint.");
 

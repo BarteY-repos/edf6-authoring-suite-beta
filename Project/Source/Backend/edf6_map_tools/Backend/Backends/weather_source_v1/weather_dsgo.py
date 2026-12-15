@@ -128,7 +128,7 @@ def compile_dsgo(obj:dict)->bytes:
     return bytes(out)
 
 
-def parse_dsgo(data:bytes)->dict:
+def parse_dsgo(data:bytes, *, number_base=None)->dict:
     if data[:4]==b'DSGO': prefix='<'; endian='LE'; enc='utf-16le'
     elif data[:4]==b'OGSD': prefix='>'; endian='BE'; enc='utf-16be'
     else: raise ValueError('not DSGO')
@@ -164,14 +164,18 @@ def parse_dsgo(data:bytes)->dict:
     seen=set()
     def build(i):
         nd=nodes[i]; typ=nd['type']
-        if typ==TYPE_DOUBLE: return {'type':'double','value':nd['double']}
+        if typ==TYPE_DOUBLE:
+            value={'type':'double','value':nd['double']}
+            if number_base is not None:
+                value['number_offset']=number_base+nd['addr']
+            return value
         if typ==TYPE_STRING: return {'type':'string','value':readstr(nd['ptr'])}
         if typ==TYPE_EXTRA:
             ep=nd['ptr']; size=u32(ep); off=u32(ep+4)
             if off < 8 or ep+off+size > len(data):
                 raise ValueError(f'bad extra wrapper at 0x{ep:X}: size={size} off={off}')
             nested_data=data[ep+off:ep+off+size]
-            nested_obj,_nested_meta=parse_dsgo(nested_data)
+            nested_obj,_nested_meta=parse_dsgo(nested_data, number_base=None if number_base is None else number_base+ep+off)
             return {'type':'extra','value':nested_obj}
         if typ==TYPE_PTR:
             idxs,names=table_at(nd['ptr']); vals=[]

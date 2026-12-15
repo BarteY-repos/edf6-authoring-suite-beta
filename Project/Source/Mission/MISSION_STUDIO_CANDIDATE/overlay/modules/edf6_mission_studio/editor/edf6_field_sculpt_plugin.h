@@ -35,6 +35,10 @@ class EDF6FieldSculptPlugin : public EditorPlugin {
 	Control *options = nullptr;
 	OptionButton *tool_option = nullptr;
 	SpinBox *radius_spin = nullptr;
+	SpinBox *wave_spin = nullptr;
+	real_t other_radius = 8.0, other_strength = 3.0; // the brush of caves while a surface is open, and the reverse
+	bool cave_brush = false;
+	void _show_tool_options();
 	SpinBox *strength_spin = nullptr;
 	Button *reset_button = nullptr;
 	// Rock brush of a new cave (native_new_map.py recave): spheres of rock carved or filled, built into a new cave.
@@ -127,6 +131,10 @@ class EDF6FieldSculptPlugin : public EditorPlugin {
 	void _toggled(bool p_on);
 	void _paint_toggled(bool p_on);
 	void _ground_pressed();
+	FileDialog *heights_dialog = nullptr;
+	void _heights_pressed(bool p_import);
+	void _heights_chosen(const String &p_path);
+	bool _heights_session(Node *&r_root, String &r_error);
 	void _expand_pressed();
 	void _expand_confirmed();
 	void _vegetation_pressed();
@@ -206,6 +214,9 @@ public:
 	int add_material(const String &p_family, const String &p_fmb, int p_index);
 	// Selected objects that a map copy can move are put on the ground under their origin; returns how many moved.
 	int put_on_ground();
+	// Heights of the edited terrain as .exr (metres) or .r16 (with a .json next to it). Empty on success, or what is wrong.
+	String export_heights(const String &p_path);
+	String import_heights(const String &p_path);
 	bool expand_terrain(real_t p_new_size_m);
 	bool set_vegetation(const String &p_family, real_t p_density = 0.25, const String &p_custom_models = String(), const String &p_grass_species = String(), const String &p_grass_texture = String(), bool p_regenerate_layout = false);
 	bool select_field(const String &p_stem);

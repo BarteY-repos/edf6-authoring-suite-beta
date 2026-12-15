@@ -1138,6 +1138,9 @@ void EDF6MissionAction::_bind_methods() {
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "story_window_function", PROPERTY_HINT_ENUM, "WhiteOutMessage,BlackOutMessage"), "set_story_window_function", "get_story_window_function");
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "story_window_seconds_expression"), "set_story_window_seconds_expression", "get_story_window_seconds_expression");
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "story_window_vertical_expression"), "set_story_window_vertical_expression", "get_story_window_vertical_expression");
+    ClassDB::bind_method(D_METHOD("set_story_window_direct", "enabled"), &EDF6MissionAction::set_story_window_direct);
+    ClassDB::bind_method(D_METHOD("get_story_window_direct"), &EDF6MissionAction::get_story_window_direct);
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "story_window_direct"), "set_story_window_direct", "get_story_window_direct");
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "story_window_text_key"), "set_story_window_text_key", "get_story_window_text_key");
     ADD_PROPERTY(PropertyInfo(Variant::STRING, "story_window_text_duration_expression"), "set_story_window_text_duration_expression", "get_story_window_text_duration_expression");
     ClassDB::bind_method(D_METHOD("set_special_native_function", "value"), &EDF6MissionAction::set_special_native_function); ClassDB::bind_method(D_METHOD("get_special_native_function"), &EDF6MissionAction::get_special_native_function);

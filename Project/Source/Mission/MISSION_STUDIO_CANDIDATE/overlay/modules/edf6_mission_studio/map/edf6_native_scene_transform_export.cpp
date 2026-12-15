@@ -962,6 +962,7 @@ bool EDF6NativeSceneTransformExport::write_copy_edits(EDF6MapProject3D *p_root, 
             const bool editable = object->get_meta(SNAME("edf6_native_transform_capability"), String()) == "TRANSFORM_ONLY_SOURCE_BOUND" &&
                     !object->has_meta(SNAME("_edit_lock_")) && object->get_parent() == p_root->get_child(0, false) &&
                     (role == "MODEL" || role == "STRUCTURE" || role == "TREE_TRUNK");
+            r_edits.placement_indices[String(p_root->get_path_to(object))] = n == original ? i : count + r_edits.added;
             if (n == original && !changed) continue;
             if (!editable) {
                 r_error = vformat("MAPB #%d (%s) is read-only: it can be deleted, but not moved or copied.", i, asset);

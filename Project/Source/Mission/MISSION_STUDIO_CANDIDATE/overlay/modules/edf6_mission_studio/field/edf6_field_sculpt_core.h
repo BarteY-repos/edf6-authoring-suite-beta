@@ -18,7 +18,7 @@ class Node3D;
 // with several original heights (cliff/overhang) is locked.
 class EDF6FieldSculptCore {
 public:
-	enum Tool { TOOL_RAISE, TOOL_LOWER, TOOL_SMOOTH, TOOL_FLATTEN, TOOL_MAX };
+	enum Tool { TOOL_RAISE, TOOL_LOWER, TOOL_SMOOTH, TOOL_FLATTEN, TOOL_WAVES, TOOL_MAX };
 
 	struct Hit {
 		Vector3 position; // mesh-local
@@ -78,7 +78,15 @@ private:
 	static Key3D _key3d(float p_x, float p_y, float p_z);
 	void _points_in_radius(const Vector3 &p_center, real_t p_radius, LocalVector<uint32_t> &r_ids) const;
 	void _points_in_radius_3d(const Vector3 &p_center, real_t p_radius, LocalVector<uint32_t> &r_ids) const;
+	// The points of the surface under the brush: joined to `p_center` inside the ball and facing the same way. The opposite
+	// wall, the ceiling and a tunnel behind thin rock are in the ball too, but the brush must not move them.
+	// Returns the way they face.
+	Vector3 _brush_points_3d(const Vector3 &p_center, const Vector3 &p_normal, real_t p_radius, LocalVector<uint32_t> &r_ids, LocalVector<real_t> &r_facing) const;
+	static real_t _waves(const Vector3 &p_at, real_t p_length);
 	Vector3 _point_normal(uint32_t p_point) const;
+	// The same for the 3D brush: no triangle may collapse or turn over against the original terrain.
+	void _keep_faces_3d(const LocalVector<uint32_t> &p_ids, LocalVector<Vector3> &r_next) const;
+	void _keep_walls(const LocalVector<uint32_t> &p_ids, LocalVector<float> &r_next) const;
 
 public:
 	void clear();
@@ -99,13 +107,20 @@ public:
 	// Ground height and its change under X/Z for a set of point changes (after - before).
 	bool ground_change(real_t p_x, real_t p_z, const HashMap<uint32_t, float> &p_changes, real_t &r_height, real_t &r_change) const;
 	bool find_point(float p_x, float p_z, uint32_t &r_id) const;
+	AABB get_bounds() const;
+	// Heights seen from above on a grid over the bounds: row 0 = lowest Z, column 0 = lowest X, NaN = no ground.
+	void raster(int p_width, int p_height, LocalVector<float> &r_heights) const;
+	// The [x, z, y] triples that moving the ground by such a grid changes. Locked points and walls are kept.
+	void offset_by_raster(const LocalVector<float> &p_delta, int p_width, int p_height, PackedFloat32Array &r_before, PackedFloat32Array &r_after) const;
 	// One dab. `p_amount` is metres at the centre for raise/lower and a 0..1 blend for the
 	// others. `r_before` receives the height each changed point had before this dab.
 	void dab(Tool p_tool, const Vector3 &p_center, real_t p_radius, real_t p_amount, real_t p_flatten_y,
-			HashSet<uint32_t> &r_changed, HashMap<uint32_t, float> &r_before);
+			HashSet<uint32_t> &r_changed, HashMap<uint32_t, float> &r_before, real_t p_wave = 12.0);
 	// 3D mesh dab (caves and non-FMB model ground): displaces along vertex normal and preserves exact XYZ seams.
-	void dab_3d(Tool p_tool, const Vector3 &p_center, const Vector3 &p_flatten_pos, const Vector3 &p_flatten_normal,
-			real_t p_radius, real_t p_amount, HashSet<uint32_t> &r_changed, HashMap<uint32_t, Vector3> &r_before);
+	// `p_stroke_start` holds where the points of this stroke began; Waves stops at a sixth of the wave length from there.
+	void dab_3d(Tool p_tool, const Vector3 &p_center, const Vector3 &p_normal, const Vector3 &p_flatten_pos, const Vector3 &p_flatten_normal,
+			real_t p_radius, real_t p_amount, HashSet<uint32_t> &r_changed, HashMap<uint32_t, Vector3> &r_before,
+			real_t p_wave = 12.0, const HashMap<uint32_t, Vector3> *p_stroke_start = nullptr);
 	void upload(const HashSet<uint32_t> &p_changed);
 
 	Vector3 get_position(uint32_t p_id) const { return points[p_id].position; }
@@ -115,7 +130,8 @@ public:
 	int apply_heights(const PackedFloat32Array &p_xzy, HashSet<uint32_t> &r_changed);
 	// [x, z, original_y, y] for every point that differs from the original.
 	PackedFloat32Array collect_edits() const;
-	bool set_original_xyz(const Vector3 &p_orig);
+	// The saved mesh may already hold the moved point: then it is found at `p_now` and gets its original place back.
+	bool set_original_xyz(const Vector3 &p_orig, const Vector3 &p_now);
 	// Pairs of [orig_xyz, new_xyz]; returns how many do not name a point in 3D mode.
 	int apply_xyz(const PackedVector3Array &p_orig_and_new, HashSet<uint32_t> &r_changed);
 	// Pairs of [orig_xyz, cur_xyz] for every point that differs from the original.

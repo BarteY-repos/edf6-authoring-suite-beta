@@ -10,6 +10,10 @@
 class EDF6NativeMapContext3D : public Node3D {
     GDCLASS(EDF6NativeMapContext3D, Node3D);
 
+public:
+    enum WorkLight { WORK_LIGHT_GAME, WORK_LIGHT_HEAD, WORK_LIGHT_FULL };
+
+private:
     String mac_path;
     String mac_sha256;
     String rab_path;
@@ -41,7 +45,7 @@ class EDF6NativeMapContext3D : public Node3D {
     String preview_weather_variant = "fine";
     // Preview-only tuning; defaults keep the established render byte-identical.
     float preview_sun_energy_scale = 3.25f;
-    float preview_exposure = 1.05f;
+    float preview_exposure = 1.0f;  // the game's own exposure, nothing added
     // Folder holding extracted <MAP>_<PRESET>.MAE + matching weather .RAB (read-only copies).
     String preview_weather_source_dir;
     // 0 = MAE chain (linear tone + auto exposure from _tone + bloom), 1 = legacy ACES preview.
@@ -60,6 +64,18 @@ class EDF6NativeMapContext3D : public Node3D {
     void _approach_native_tone_exposure(double p_delta);
     void _resolve_weather_sources(String &r_mae, String &r_rab) const;
     bool transient_preview_built = false;
+
+    // Working light of the 3D view, one for the whole editor. It changes neither the scene nor the map's weather.
+    static int work_light;
+    static bool work_fog;
+    static float work_brightness;
+    int built_work_light = WORK_LIGHT_GAME;
+    void _sync_work_light();
+    bool _fog_on() const { return preview_fog_enabled && work_fog; }
+    // The light of the map keeps the brightness of the game; only the working lights can be made brighter.
+    float _exposure() const { return preview_exposure * (work_light == WORK_LIGHT_GAME ? native_tone_exposure : work_brightness); }
+    void _apply_fog_and_exposure();
+    void _follow_headlight();
 
     void _rebuild_preview_lighting();
 
@@ -91,6 +107,11 @@ public:
 
     void set_fmb_paths(const PackedStringArray &p_paths) { fmb_paths = p_paths; }
     PackedStringArray get_fmb_paths() const { return fmb_paths; }
+
+    static void set_work_light(int p_light, bool p_fog, float p_brightness);
+    static int get_work_light() { return work_light; }
+    static bool is_work_fog() { return work_fog; }
+    static float get_work_brightness() { return work_brightness; }
 
     void set_preview_fog_enabled(bool p_enabled);
     bool is_preview_fog_enabled() const { return preview_fog_enabled; }

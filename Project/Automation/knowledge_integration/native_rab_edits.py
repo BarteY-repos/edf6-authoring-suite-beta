@@ -36,9 +36,16 @@ class RabEditError(ValueError):
 def load(path: Path) -> dict:
     path = Path(path)
     doc = json.loads(path.read_text(encoding="utf-8-sig"))
-    if (not isinstance(doc, dict) or doc.get("format") != FORMAT or not doc.get("source_rab_sha256") or
+    if (not isinstance(doc, dict) or doc.get("format") not in (FORMAT, "edf6_native_rab_edits_v2") or not doc.get("source_rab_sha256") or
             not isinstance(doc.get("parameters"), list) or not isinstance(doc.get("textures"), list)):
         raise RabEditError("unsupported material edit document")
+    scopes = doc.get("variants", {})
+    if not isinstance(scopes, dict) or bool(scopes) != (doc["format"] == "edf6_native_rab_edits_v2"):
+        raise RabEditError("invalid variant table or version")
+    for row in doc["parameters"] + doc["textures"]:
+        if not isinstance(row, dict) or ("variant" in row and
+                (not isinstance(row["variant"], str) or not row["variant"] or row["variant"] not in scopes)):
+            raise RabEditError("unknown variant in material edit")
     for t in doc["textures"]:
         name = str(t.get("file", ""))
         if not name or Path(name).name != name:
@@ -187,3 +194,140 @@ def apply(rab: bytes, doc: dict, source_family: str, copy_family: str) -> tuple[
             raise RabEditError(f"RAB entry {a['name']} does not read back")
     return out, {"parameters": len(doc["parameters"]), "textures": len(doc["textures"]),
                  "entries_changed": sorted(parsed["entries"][i]["name"] for i in changed)}
+
+
+def variants(mac, rab, doc, body_prefixes=None):
+    """Fork static models and their local DDS families before applying per-scope edits.
+
+    EDF6 finds the collision body of a map object by its model name (`<model>.<node>` in the MAD).
+    `body_prefixes` (casefolded body names before the first dot of the map's MAD) lets a variant keep
+    its collision: its `<model>.hkt` reference gets the new model name and the report row says which
+    bodies the caller copies under that name (`bodies`: old prefix -> new prefix)."""
+    import native_foreign_models as fm
+    import rab_tool
+    from cmpl_tool import decompress
+
+    mb, mo = fm.mac_tables(mac)
+    donor = fm.DonorMap(mb, mo)
+    table = donor.mapo
+    parsed = rab_tool.parse_ssa_bytes(rab)
+    entries = parsed["entries"]
+    by_name = {e["name"].casefold(): e for e in entries}
+    if len(by_name) != len(entries) or rab_tool.build_ssa(entries, parsed["ver"], parsed["types"], preserve_order=True) != rab:
+        raise RabEditError("ambiguous or non-reproducible source archive")
+    taken = set(by_name)
+    taken.update(donor.asset_name(i).casefold() for i in range(donor.t2c))
+    block_names = {b.name.casefold() for b in fm._modules()[3](mac)[1]}
+    bindings, extra, names, report = {}, {}, {}, []
+    pointers = {}
+    out = bytearray(mo)
+
+    def clone(key, new, blob=None):
+        e = by_name[key]
+        extra.setdefault(key, []).append(dict(e, name=new, blob=e["blob"] if blob is None else blob))
+        taken.add(new.casefold())
+
+    def point(row, offset, name):
+        if name not in pointers:
+            pointers[name] = len(out)
+            out.extend((name + "\0").encode("utf-16-le"))
+        struct.pack_into("<i", out, row + offset, pointers[name] - row)
+
+    def slots(row):
+        return row["slots"] + (row["far"]["slots"] if row["far"] else [])
+
+    owners = {}
+    for i in range(donor.t2c):
+        for slot in slots(table.object_row(i)):
+            owners.setdefault(slot, set()).add(i)
+    for label, item in sorted(doc["variants"].items()):
+        if not label.strip() or not isinstance(item, dict):
+            raise RabEditError("invalid variant")
+        model = item["model"].casefold()
+        indices = item["indices"]
+        if not model.endswith(".mdb") or model not in by_name or not isinstance(indices, list) or not indices:
+            raise RabEditError(f"{label}: select a local static model")
+        if any(type(i) is not int or not 0 <= i < donor.t2c for i in indices) or len(set(indices)) != len(indices):
+            raise RabEditError(f"{label}: invalid placement list")
+        asset = model[:-4] + ".mdx"
+        if model[:-4] + ".mab" in block_names:
+            raise RabEditError(f"{model} has additional parts and is not a standalone static model")
+        new = fm.new_name(model, label, lambda x: x.casefold() in taken or x[:-4].casefold()+".mdx" in taken)
+        dest = new[:-4] + ".mdx"
+        taken.add(dest.casefold())
+        rename = {model: new, asset: dest}
+        bodies = {}
+        if body_prefixes is not None and model[:-4] in body_prefixes:
+            if new[:-4].casefold() in body_prefixes:
+                raise RabEditError(f"{label}: the collision name {new[:-4]} is taken")
+            rename[model[:-4] + ".hkt"] = new[:-4] + ".hkt"
+            bodies[model[:-4]] = new[:-4]
+        texture_map = {}
+        mdb = decompress(by_name[model]["blob"])
+        for tex in sorted({t.casefold() for t in fm.textures_of(mdb)}):
+            if tex not in by_name:
+                continue  # external game resource, never edited by a variant
+            if not tex.endswith(".dds") or tex.endswith(".lod.dds"):
+                raise RabEditError(f"unsupported local model texture {tex}")
+            other = fm.new_name(tex, label + model, lambda x: x.casefold() in taken or x[:-4].casefold()+".lod.dds" in taken)
+            clone(tex, other)
+            texture_map[tex] = other
+            lod = tex[:-4] + ".lod.dds"
+            if lod in by_name:
+                texture_map[lod] = other[:-4] + ".lod.dds"
+                clone(lod, texture_map[lod])
+        modified = fm.rename_textures(mdb, texture_map)
+        clone(model, new, _encode((model, modified))[1])
+        names[label] = {model: new, **texture_map}
+        for i in indices:
+            if i in bindings or donor.asset_name(i).casefold() != asset:
+                raise RabEditError(f"{label}: overlapping or mismatched placement {i}")
+            obj = fm.take_object(donor, i)
+            bindings[i] = fm.renamed(obj, rename)
+            row = table.object_row(i)
+            matches = 0
+            for slot in slots(row):
+                values = table.slot_row(slot)
+                for off in donor.strings:
+                    key = str(values[off]).casefold()
+                    if key in rename:
+                        if not owners[slot].issubset(indices):
+                            raise RabEditError(f"{label}: slot shared outside selection")
+                        point(table.so + slot * 60, off, rename[key])
+                        matches += key == model
+            if not matches:
+                raise RabEditError(f"{label}: placement {i} has no matching mesh")
+            for off in (16, 20):
+                key = str(row[off]).casefold()
+                if key in rename:
+                    point(table.objo + 28*i, off, rename[key])
+        report.append(dict(name=label, model=new, source=model, indices=indices, textures=texture_map, bodies=bodies))
+    struct.pack_into("<I", out, 0x4c, (len(out) - table.st)//2)
+    new_mb, _ = fm.append_mapb(mb, [], "", rebind=bindings)
+    check = fm.DonorMap(new_mb, bytes(out))
+    if check.t2c != donor.t2c:
+        raise RabEditError("placement count changed")
+    for i in range(check.t2c):
+        if i in bindings:
+            if check.asset_name(i) != bindings[i]["asset_name"] or fm.named(fm.take_object(check, i)) != fm.named(bindings[i]):
+                raise RabEditError(f"variant did not read back at {i}")
+        elif check.parent(i) != donor.parent(i):
+            raise RabEditError(f"unexpected reassignment at {i}")
+    new_entries = [v for e in entries for v in (e, *extra.get(e["name"].casefold(), []))]
+    new_rab = rab_tool.build_ssa(new_entries, parsed["ver"], parsed["types"], preserve_order=True)
+    back = rab_tool.parse_ssa_bytes(new_rab)["entries"]
+    if len(back) != len(new_entries) or any(any(a[k] != b[k] for k in ("name","tidx","blob","hd")) for a,b in zip(back,new_entries)):
+        raise RabEditError("variant archive failed readback")
+    edits = dict(doc)
+    for group, field in (("textures", "entry"), ("parameters", "mdb")):
+        edits[group] = []
+        for edit in doc[group]:
+            row = dict(edit)
+            if row.get("variant"):
+                mapping = names.get(row["variant"], {})
+                key = row[field].casefold()
+                if key not in mapping:
+                    raise RabEditError(f"{key} does not belong to this variant")
+                row[field] = mapping[key]
+            edits[group].append(row)
+    return fm.replace_tables(mac, new_mb, bytes(out)), new_rab, edits, report

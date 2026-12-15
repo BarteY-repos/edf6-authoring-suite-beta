@@ -27,7 +27,6 @@ class EDF6NativeModelLibrary : public EditorPlugin {
 	EDF6MapObject3D *_make(EDF6MapProject3D *p_root, const String &p_family, int p_index, const String &p_name, String &r_error);
 	static Vector3 _place_in_view(EDF6MapProject3D *p_root);
 	static Node3D *_home(EDF6MapProject3D *p_root);
-	static bool _surface_under(Node *p_root, const Vector3 &p_origin, const Vector3 &p_direction, const Node *p_skip, Vector3 &r_point);
 	EDF6MapObject3D *_ghost() const;
 	void _drop_ghost();
 	void _put_ghost(bool p_again);
@@ -47,6 +46,8 @@ public:
 	static EDF6NativeModelLibrary *get_singleton() { return singleton; }
 	// The editable copy of a game map, or the new map, of the edited scene.
 	static EDF6MapProject3D *edited_map();
+	// The nearest surface that the ray meets in the 3D view of this scene.
+	static bool surface_under(Node *p_root, const Vector3 &p_origin, const Vector3 &p_direction, const Node *p_skip, Vector3 &r_point);
 	static bool is_game_model(const Node *p_node);
 
 	// [{"name", "maps": [{"family", "index", "count"}]}]; reads the game the first time.

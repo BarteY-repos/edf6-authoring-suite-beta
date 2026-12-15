@@ -522,7 +522,7 @@ def game_layout(base: bytes) -> bytes:
     return out
 
 
-def append_mapb(base: bytes, additions: list[tuple[dict, list[float], list[float]]], seed: str) -> tuple[bytes, dict]:
+def append_mapb(base: bytes, additions: list[tuple[dict, list[float], list[float]]], seed: str, *, rebind=None) -> tuple[bytes, dict]:
     builder, templates, *_ = _modules()
     if len(base) < 0x90 or base[:4] != b"MAPB" or _u32(base, 4) != 2:
         raise ForeignModelError("not an EDF6 MAPB")
@@ -532,6 +532,11 @@ def append_mapb(base: bytes, additions: list[tuple[dict, list[float], list[float
         raise ForeignModelError("unsupported MAPB layout")
     assets, order = {}, []
     for obj, _p, _r in additions:
+        if obj["asset_key"] not in assets:
+            assets[obj["asset_key"]] = t1c + len(order)
+            order.append(obj)
+    # Also support new asset rows referenced by existing placements only.
+    for obj in (rebind or {}).values():
         if obj["asset_key"] not in assets:
             assets[obj["asset_key"]] = t1c + len(order)
             order.append(obj)
@@ -580,7 +585,10 @@ def append_mapb(base: bytes, additions: list[tuple[dict, list[float], list[float
         if parent % 60 or not 0 <= parent < 60 * t1c:
             raise ForeignModelError(f"T2[{i}] parent is not a T1 row")
         row = bytearray(base[src:src + 72])
-        struct.pack_into("<i", row, 0, _i32(base, src) - grow1)
+        target = parent
+        if rebind and i in rebind:
+            target = 60 * assets[rebind[i]["asset_key"]]
+        struct.pack_into("<i", row, 0, t1o + target - (src + grow1))
         if _i32(base, src + 0x2C) and not t1_end <= src + 0x2C + _i32(base, src + 0x2C) < t2o and \
                 not t1_end <= src + _i32(base, src + 0x2C) < t2o:
             raise ForeignModelError(f"T2[{i}] link list is not between the tables")

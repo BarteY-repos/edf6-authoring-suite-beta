@@ -10,6 +10,7 @@
 #include "core/config/project_settings.h"
 #include "core/io/file_access.h"
 #include "core/io/json.h"
+#include "core/io/marshalls.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
 #include "core/os/os.h"
@@ -67,6 +68,8 @@ void EDF6FieldSculptPlugin::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_painting", "enabled"), &EDF6FieldSculptPlugin::set_painting);
 	ClassDB::bind_method(D_METHOD("add_material", "family", "fmb", "index"), &EDF6FieldSculptPlugin::add_material);
 	ClassDB::bind_method(D_METHOD("put_on_ground"), &EDF6FieldSculptPlugin::put_on_ground);
+	ClassDB::bind_method(D_METHOD("export_heights", "path"), &EDF6FieldSculptPlugin::export_heights);
+	ClassDB::bind_method(D_METHOD("import_heights", "path"), &EDF6FieldSculptPlugin::import_heights);
 	ClassDB::bind_method(D_METHOD("expand_terrain", "new_size_m"), &EDF6FieldSculptPlugin::expand_terrain);
 	ClassDB::bind_method(D_METHOD("set_vegetation", "family", "density", "custom_models", "grass_species", "grass_texture", "regenerate_layout"), &EDF6FieldSculptPlugin::set_vegetation, DEFVAL(0.25), DEFVAL(String()), DEFVAL(String()), DEFVAL(String()), DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("select_field", "stem"), &EDF6FieldSculptPlugin::select_field);
@@ -124,14 +127,24 @@ EDF6FieldSculptPlugin::EDF6FieldSculptPlugin() {
 	stamp_button->set_tooltip_text("Plant or erase an installed species inside a circular area of the terrain.");
 	stamp_button->connect(SceneStringName(pressed), callable_mp(this, &EDF6FieldSculptPlugin::_vegetation_stamp_pressed));
 	bar->add_child(stamp_button);
+	Button *export_button = memnew(Button);
+	export_button->set_text("Export Heights...");
+	export_button->set_tooltip_text("Save the terrain heights as an EXR or R16 file for World Machine, Gaea, Blender or an image editor.");
+	export_button->connect(SceneStringName(pressed), callable_mp(this, &EDF6FieldSculptPlugin::_heights_pressed).bind(false));
+	bar->add_child(export_button);
+	Button *import_button = memnew(Button);
+	import_button->set_text("Import Heights...");
+	import_button->set_tooltip_text("Load an edited EXR or R16 file. Only ground that differs from the current terrain moves. Can be undone.");
+	import_button->connect(SceneStringName(pressed), callable_mp(this, &EDF6FieldSculptPlugin::_heights_pressed).bind(true));
+	bar->add_child(import_button);
 	// Progressive disclosure: Sculpt, Paint and Plants stay on the 3D toolbar; the less frequent
 	// commands are one level down. The buttons stay (hidden) with their text, so callers and
 	// automation that press them keep working (UI rules 4 and 5).
 	MenuButton *more = memnew(MenuButton);
 	more->set_text("Terrain Tools");
 	more->set_flat(false);
-	more->set_tooltip_text("Put on Ground, Expand Terrain, Set Vegetation, Own Tree and Paint Vegetation.");
-	for (Button *b : { ground_button, expand_button, veg_button, own_tree_button, stamp_button }) {
+	more->set_tooltip_text("Put on Ground, Expand Terrain, Set Vegetation, Own Tree, Paint Vegetation, Export and Import Heights.");
+	for (Button *b : { ground_button, expand_button, veg_button, own_tree_button, stamp_button, export_button, import_button }) {
 		const int id = more->get_popup()->get_item_count();
 		more->get_popup()->add_item(b->get_text(), id);
 		more->get_popup()->set_item_tooltip(id, b->get_tooltip_text());
@@ -156,6 +169,9 @@ EDF6FieldSculptPlugin::EDF6FieldSculptPlugin() {
 	tool_option->add_item("Lower", EDF6FieldSculptCore::TOOL_LOWER);
 	tool_option->add_item("Smooth", EDF6FieldSculptCore::TOOL_SMOOTH);
 	tool_option->add_item("Flatten", EDF6FieldSculptCore::TOOL_FLATTEN);
+	tool_option->add_item("Waves", EDF6FieldSculptCore::TOOL_WAVES);
+	tool_option->set_tooltip_text("Waves makes the ground or the rock uneven, like the walls of the game's caves. Hold Shift to swap Raise and Lower.");
+	tool_option->connect(SceneStringName(item_selected), callable_mp(this, &EDF6FieldSculptPlugin::_show_tool_options).unbind(1));
 	row->add_child(tool_option);
 	radius_spin = memnew(SpinBox);
 	radius_spin->set_min(3.0);
@@ -173,6 +189,17 @@ EDF6FieldSculptPlugin::EDF6FieldSculptPlugin() {
 	strength_spin->set_suffix("m/s");
 	strength_spin->set_tooltip_text("Raise/Lower speed. Smooth and Flatten use it as their speed as well.");
 	row->add_child(strength_spin);
+	wave_spin = memnew(SpinBox);
+	wave_spin->set_min(3.0);
+	wave_spin->set_max(100.0);
+	wave_spin->set_step(1.0);
+	wave_spin->set_value(12.0);
+	wave_spin->set_prefix("Wave");
+	wave_spin->set_suffix("m");
+	wave_spin->set_tooltip_text("Size of one fold. Use a brush at least as wide.");
+	wave_spin->set_custom_minimum_size(Size2(120, 0) * EDSCALE);
+	wave_spin->set_visible(false);
+	row->add_child(wave_spin);
 	follow_button = memnew(Button);
 	follow_button->set_text("Objects Follow");
 	follow_button->set_toggle_mode(true);
@@ -183,7 +210,8 @@ EDF6FieldSculptPlugin::EDF6FieldSculptPlugin() {
 	rock_option->add_item("Rock: Move", 0);
 	rock_option->add_item("Rock: Carve", 1);
 	rock_option->add_item("Rock: Fill", 2);
-	rock_option->set_tooltip_text("New caves only. Move: the 3D brush pushes the rock. Carve / Fill: each click adds a ball of air or rock "
+	rock_option->set_tooltip_text("Carve and Fill work only in caves made with New Map. In a cave of the game use Dig, it pushes the walls back. "
+								  "Move: the 3D brush pushes the rock. Carve / Fill: each click adds a ball of air or rock "
 								  "(brush radius, at most 40 m) where you point; Build Carved Cave makes a new cave with them. Carve before you push: "
 								  "a carved cave is made again from its layout, so pushed rock is not carried.");
 	rock_option->set_visible(false);
@@ -464,7 +492,7 @@ bool EDF6FieldSculptPlugin::_load_heights(Node *p_root, EDF6MapObject3D *p_objec
 		}
 		const PackedVector3Array pairs = saved_xyz.get("points", PackedVector3Array());
 		for (int i = 0; i + 1 < pairs.size(); i += 2) {
-			if (!r_core.set_original_xyz(pairs[i])) {
+			if (!r_core.set_original_xyz(pairs[i], pairs[i + 1])) {
 				r_error = "a saved 3D terrain edit is not a point of this Field";
 				return false;
 			}
@@ -1389,7 +1417,21 @@ void EDF6FieldSculptPlugin::_toggled(bool p_on) {
 	}
 	Node *scene_root = editor ? editor->get_edited_scene_root() : nullptr;
 	carve_source_dir = core.is_mesh_3d() ? _new_cave_dir(scene_root) : String();
-	rock_option->set_visible(!carve_source_dir.is_empty());
+	rock_option->set_visible(core.is_mesh_3d());
+	rock_option->set_item_disabled(1, carve_source_dir.is_empty());
+	rock_option->set_item_disabled(2, carve_source_dir.is_empty());
+	if (core.is_mesh_3d() != cave_brush) {
+		// 25 m is right for a field, but wider than most tunnels.
+		cave_brush = core.is_mesh_3d();
+		const real_t radius = radius_spin->get_value(), strength = strength_spin->get_value();
+		radius_spin->set_value(other_radius);
+		strength_spin->set_value(other_strength);
+		other_radius = radius;
+		other_strength = strength;
+	}
+	tool_option->set_item_text(tool_option->get_item_index(EDF6FieldSculptCore::TOOL_RAISE), cave_brush ? "Add Rock" : "Raise");
+	tool_option->set_item_text(tool_option->get_item_index(EDF6FieldSculptCore::TOOL_LOWER), cave_brush ? "Dig" : "Lower");
+	_show_tool_options();
 	carve_build_button->set_visible(!carve_source_dir.is_empty());
 	rock_option->select(0);
 	if (!carve_source_dir.is_empty()) {
@@ -1433,6 +1475,10 @@ void EDF6FieldSculptPlugin::_update_hover(Camera3D *p_camera, const Vector2 &p_p
 	hover = core.raycast(inverse.xform(p_camera->project_ray_origin(p_position)),
 			inverse.basis.xform(p_camera->project_ray_normal(p_position)));
 	_draw_ring();
+}
+
+void EDF6FieldSculptPlugin::_show_tool_options() {
+	wave_spin->set_visible(tool_option->get_selected_id() == EDF6FieldSculptCore::TOOL_WAVES);
 }
 
 void EDF6FieldSculptPlugin::_draw_ring() {
@@ -1526,7 +1572,7 @@ void EDF6FieldSculptPlugin::_dab(real_t p_seconds) {
 	HashSet<uint32_t> changed;
 	if (core.is_mesh_3d()) {
 		HashMap<uint32_t, Vector3> before_xyz;
-		core.dab_3d(tool, hover.position, stroke_flatten_pos, stroke_flatten_normal, radius_spin->get_value(), strength_spin->get_value() * p_seconds, changed, before_xyz);
+		core.dab_3d(tool, hover.position, hover.normal, stroke_flatten_pos, stroke_flatten_normal, radius_spin->get_value(), strength_spin->get_value() * p_seconds, changed, before_xyz, wave_spin->get_value(), &stroke_before_xyz);
 		if (changed.is_empty()) {
 			return;
 		}
@@ -1541,7 +1587,7 @@ void EDF6FieldSculptPlugin::_dab(real_t p_seconds) {
 		return;
 	}
 	HashMap<uint32_t, float> before;
-	core.dab(tool, hover.position, radius_spin->get_value(), strength_spin->get_value() * p_seconds, stroke_flatten_y, changed, before);
+	core.dab(tool, hover.position, radius_spin->get_value(), strength_spin->get_value() * p_seconds, stroke_flatten_y, changed, before, wave_spin->get_value());
 	if (changed.is_empty()) {
 		return;
 	}
@@ -1866,6 +1912,195 @@ void EDF6FieldSculptPlugin::_store_xyz(Node *p_root) {
 	status->set_text(vformat("%d 3D points changed (not yet run in EDF6)", edits.size() / 2));
 }
 
+void EDF6FieldSculptPlugin::_heights_pressed(bool p_import) {
+	if (!heights_dialog) {
+		heights_dialog = memnew(FileDialog);
+		heights_dialog->set_access(FileDialog::ACCESS_FILESYSTEM);
+		heights_dialog->add_filter("*.exr", "EXR, heights in metres");
+		heights_dialog->add_filter("*.r16", "R16, 16-bit raw");
+		heights_dialog->connect(SNAME("file_selected"), callable_mp(this, &EDF6FieldSculptPlugin::_heights_chosen));
+		EditorInterface::get_singleton()->get_base_control()->add_child(heights_dialog);
+	}
+	heights_dialog->set_file_mode(p_import ? FileDialog::FILE_MODE_OPEN_FILE : FileDialog::FILE_MODE_SAVE_FILE);
+	heights_dialog->set_title(p_import ? "Import Heights" : "Export Heights");
+	if (!p_import) {
+		heights_dialog->set_current_file("heights.exr");
+	}
+	heights_dialog->popup_centered_ratio(0.6);
+}
+
+void EDF6FieldSculptPlugin::_heights_chosen(const String &p_path) {
+	const bool import = heights_dialog->get_file_mode() == FileDialog::FILE_MODE_OPEN_FILE;
+	const String error = import ? import_heights(p_path) : export_heights(p_path);
+	if (!error.is_empty()) {
+		EditorNode::get_singleton()->show_warning(error, import ? "Import Heights" : "Export Heights");
+	} else if (!import) {
+		EditorNode::get_singleton()->show_warning("Saved:\n" + p_path + "\n\nKeep the size and proportions of the picture: it covers the whole terrain.", "Export Heights");
+	}
+}
+
+bool EDF6FieldSculptPlugin::_heights_session(Node *&r_root, String &r_error) {
+	r_root = get_editor_interface() ? get_editor_interface()->get_edited_scene_root() : nullptr;
+	r_error = "no map is open";
+	if (!r_root || !_ensure_session(r_root, r_error)) {
+		r_error = "Heights need an editable map: " + r_error + ".";
+		return false;
+	}
+	if (core.is_mesh_3d()) {
+		r_error = "A cave has a floor and a ceiling, so it has no single height to export.";
+		return false;
+	}
+	return true;
+}
+
+String EDF6FieldSculptPlugin::export_heights(const String &p_path) {
+	Node *root = nullptr;
+	String error;
+	if (!_heights_session(root, error)) {
+		return error;
+	}
+	const bool r16 = p_path.get_extension().to_lower() == "r16";
+	if (!r16 && p_path.get_extension().to_lower() != "exr") {
+		return "Choose a name that ends with .exr or .r16.";
+	}
+	const AABB box = core.get_bounds();
+	const Vector3 origin = _field_transform().origin;
+	// 2^n + 1 cells on the longer side, at least two per terrain point.
+	const real_t longer = MAX(box.size.x, box.size.z);
+	const real_t spacing = Math::sqrt(box.size.x * box.size.z / MAX(1, core.get_point_count()));
+	int side = 128;
+	while (side < 4096 && longer / side > spacing * 0.5) {
+		side *= 2;
+	}
+	const int w = MAX(2, int(Math::round(side * box.size.x / longer)) + 1);
+	const int h = MAX(2, int(Math::round(side * box.size.z / longer)) + 1);
+	LocalVector<float> heights;
+	core.raster(w, h, heights);
+	const float low = box.position.y + origin.y, high = low + box.size.y;
+	for (float &v : heights) {
+		v = Math::is_nan(v) ? low : v + origin.y;
+	}
+	// Room to dig and to raise: an R16 file cannot leave its range.
+	const float margin = box.size.y * 0.5f + 10.0f, base = low - margin, range = high + margin - base;
+	Vector<uint8_t> bytes;
+	if (r16) {
+		bytes.resize(int64_t(w) * h * 2);
+		uint8_t *out = bytes.ptrw();
+		for (uint32_t i = 0; i < heights.size(); i++) {
+			encode_uint16(uint16_t(CLAMP(Math::round((heights[i] - base) / range * 65535.0), 0.0, 65535.0)), out + i * 2);
+		}
+	} else {
+		Vector<uint8_t> raw;
+		raw.resize(int64_t(w) * h * 4);
+		memcpy(raw.ptrw(), heights.ptr(), raw.size());
+		bytes = Image::create_from_data(w, h, false, Image::FORMAT_RF, raw)->save_exr_to_buffer(true);
+	}
+	Ref<FileAccess> file = FileAccess::open(p_path, FileAccess::WRITE);
+	if (bytes.is_empty() || file.is_null() || !file->store_buffer(bytes)) {
+		return "Could not write " + p_path;
+	}
+	file.unref();
+	Dictionary info;
+	info["schema"] = "edf6-terrain-heights-v1";
+	info["terrain"] = session_fmb;
+	info["width"] = w;
+	info["height"] = h;
+	info["format"] = r16 ? "unsigned 16-bit, little endian" : "32-bit float, metres";
+	if (r16) {
+		info["height_at_0_m"] = base;
+		info["height_at_65535_m"] = base + range;
+	}
+	info["size_x_m"] = box.size.x;
+	info["size_z_m"] = box.size.z;
+	info["first_row"] = "lowest Z";
+	info["first_column"] = "lowest X";
+	file = FileAccess::open(p_path + ".json", FileAccess::WRITE);
+	if (file.is_null() || !file->store_string(JSON::stringify(info, "  "))) {
+		return "Could not write " + p_path + ".json";
+	}
+	status->set_text(vformat("exported %d x %d heights", w, h));
+	return String();
+}
+
+String EDF6FieldSculptPlugin::import_heights(const String &p_path) {
+	Node *root = nullptr;
+	String error;
+	if (!_heights_session(root, error)) {
+		return error;
+	}
+	const Variant parsed = FileAccess::exists(p_path + ".json") ? JSON::parse_string(FileAccess::get_file_as_string(p_path + ".json")) : Variant();
+	const Dictionary info = parsed.get_type() == Variant::DICTIONARY ? Dictionary(parsed) : Dictionary();
+	int w = 0, h = 0;
+	LocalVector<float> heights;
+	float step = 0.0f; // what one unit of an R16 file is worth
+	if (p_path.get_extension().to_lower() == "r16") {
+		const double base = info.get("height_at_0_m", NAN), top = info.get("height_at_65535_m", NAN);
+		w = info.get("width", 0);
+		h = info.get("height", 0);
+		const Vector<uint8_t> bytes = FileAccess::get_file_as_bytes(p_path);
+		if (w < 2 || h < 2 || w > 16385 || h > 16385 || !Math::is_finite(base) || !Math::is_finite(top) || top <= base) {
+			return "An R16 file has no size or height range inside. Keep the .json file that Export Heights wrote next to it, with the same name: " + p_path.get_file() + ".json";
+		}
+		if (bytes.size() != int64_t(w) * h * 2) {
+			return vformat("This file does not hold %d x %d 16-bit values. Export it from your tool in the size it had.", w, h);
+		}
+		step = (top - base) / 65535.0;
+		heights.resize(uint32_t(w) * h);
+		for (uint32_t i = 0; i < heights.size(); i++) {
+			heights[i] = base + decode_uint16(bytes.ptr() + i * 2) * (top - base) / 65535.0;
+		}
+	} else {
+		const Ref<Image> image = Image::load_from_file(p_path);
+		if (image.is_null() || image->is_empty() || image->get_width() < 2 || image->get_height() < 2) {
+			return "This is not an EXR file that can be read: " + p_path;
+		}
+		if (image->get_format() < Image::FORMAT_RF || image->get_format() > Image::FORMAT_RGBAH) {
+			return "Heights need an EXR with 16 or 32-bit float values.";
+		}
+		image->convert(Image::FORMAT_RF);
+		w = image->get_width();
+		h = image->get_height();
+		heights.resize(uint32_t(w) * h);
+		memcpy(heights.ptr(), image->get_data().ptr(), size_t(w) * h * 4);
+	}
+	const AABB box = core.get_bounds();
+	if (Math::abs((w - 1.0) / (h - 1.0) / (box.size.x / box.size.z) - 1.0) > 0.02) {
+		return vformat("The picture is %d x %d, but the terrain is %d x %d m. Keep the proportions of the exported file.", w, h, int(box.size.x), int(box.size.z));
+	}
+	const float origin = _field_transform().origin.y;
+	float low = INFINITY, high = -INFINITY;
+	for (float v : heights) {
+		if (!Math::is_finite(v) || Math::abs(v) > 10000.0f) {
+			return "The file holds a height that is not a number or is over 10 km.";
+		}
+		low = MIN(low, v);
+		high = MAX(high, v);
+	}
+	if (step == 0.0f && low >= 0.0f && high <= 1.0f && box.size.y > 4.0) {
+		return "This file holds values from 0 to 1, not metres. Export it from your tool without normalizing the heights.";
+	}
+	LocalVector<float> delta;
+	core.raster(w, h, delta);
+	int holes = 0;
+	for (uint32_t i = 0; i < delta.size(); i++) {
+		if (Math::is_nan(delta[i])) {
+			holes++;
+			continue;
+		}
+		const float change = heights[i] - (delta[i] + origin);
+		delta[i] = Math::abs(change) <= MAX(step * 0.51f, 0.0005f) ? 0.0f : change; // rounding of the file, not an edit
+	}
+	PackedFloat32Array before, after;
+	core.offset_by_raster(delta, w, h, before, after);
+	if (after.is_empty()) {
+		status->set_text("the file has the same heights");
+		return String();
+	}
+	_commit(root, "Import Heights", before, after);
+	status->set_text(vformat("%d points moved", after.size() / 3) + (holes ? ", places without ground skipped" : ""));
+	return String();
+}
+
 void EDF6FieldSculptPlugin::_reset_pressed() {
 	EditorInterface *editor = get_editor_interface();
 	Node *root = editor ? editor->get_edited_scene_root() : nullptr;
@@ -1921,6 +2156,7 @@ Dictionary EDF6FieldSculptPlugin::sculpt_at_ray(const Vector3 &p_origin, const V
 	out["hit"] = true;
 	out["position"] = hover.position;
 	tool_option->select(tool_option->get_item_index(p_tool));
+	_show_tool_options();
 	radius_spin->set_value(p_radius);
 	strength_spin->set_value(p_strength);
 	_begin_stroke(false);
@@ -2723,7 +2959,7 @@ void EDF6FieldSculptPlugin::_vegetation_stamp_pressed() {
 		VBoxContainer *box = memnew(VBoxContainer);
 		Label *label = memnew(Label);
 		label->set_custom_minimum_size(Size2(420, 0) * EDSCALE); // wrapped label: give it a width
-		label->set_text("Plant or erase within a circle. Build Map Copy first to preserve pending edits; this operation reloads the generated map.");
+		label->set_text("For one Own Tree choose a species, enter X and Z and click Place one. Height follows terrain. Radius and density apply only to brushes. Build Map Copy first to keep pending edits. This reloads the generated map.");
 		label->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
 		box->add_child(label);
 		veg_stamp_species = memnew(OptionButton);
@@ -2740,11 +2976,12 @@ void EDF6FieldSculptPlugin::_vegetation_stamp_pressed() {
 			box->add_child(control);
 			return control;
 		};
-		veg_stamp_x = spin("Center X (m)", -2500, 2500, 1, 0);
-		veg_stamp_z = spin("Center Z (m)", -2500, 2500, 1, 0);
+		veg_stamp_x = spin("Center X (m)", -2500, 2500, 0.001, 0);
+		veg_stamp_z = spin("Center Z (m)", -2500, 2500, 0.001, 0);
 		veg_stamp_radius = spin("Radius (m)", 1, 2500, 1, 32);
 		veg_stamp_density = spin("Density", 0.05, 1, 0.05, 1);
 		veg_stamp_dialog->add_child(box);
+		veg_stamp_dialog->add_button("Place one", false, "single_tree");
 		veg_stamp_dialog->add_button("Start Brush Drag", false, "brush_drag");
 		veg_stamp_dialog->connect(SceneStringName(confirmed), callable_mp(this, &EDF6FieldSculptPlugin::_vegetation_stamp_confirmed));
 		veg_stamp_dialog->connect("custom_action", callable_mp(this, &EDF6FieldSculptPlugin::_vegetation_stamp_custom_action));
@@ -2790,6 +3027,24 @@ void EDF6FieldSculptPlugin::_vegetation_stamp_confirmed() {
 }
 
 void EDF6FieldSculptPlugin::_vegetation_stamp_custom_action(const StringName &p_action) {
+	if (p_action == StringName("single_tree")) {
+		auto *root = EDF6NativeModelLibrary::edited_map();
+		if (!root || root->get_instance_id() != veg_stamp_root || veg_stamp_species->get_selected() < 0) return;
+		Dictionary stamp = Dictionary(veg_stamp_species->get_item_metadata(veg_stamp_species->get_selected())).duplicate();
+		if (!bool(stamp.get("own_tree", false))) {
+			EditorNode::get_singleton()->show_warning("Select an Own Tree species to place one tree.");
+			return;
+		}
+		stamp["single_tree"] = true;
+		stamp["x"] = veg_stamp_x->get_value();
+		stamp["z"] = veg_stamp_z->get_value();
+		stamp["sha"] = veg_stamp_sha;
+		stamp["radius"] = 1;
+		stamp["density"] = 1;
+		veg_stamp_dialog->hide();
+		_apply_vegetation_command(stamp, String(), 1.0, String(), String(), String());
+		return;
+	}
 	if (p_action != StringName("brush_drag")) return;
 	EDF6MapProject3D *root = EDF6NativeModelLibrary::edited_map();
 	if (!root || root->get_instance_id() != veg_stamp_root || veg_stamp_species->get_selected() < 0) return;
@@ -2910,6 +3165,7 @@ bool EDF6FieldSculptPlugin::_apply_vegetation_command(const Dictionary &p_stamp,
 		args.push_back(String(p_stamp["value"]));
 	} else if (!p_stamp.is_empty()) {
 		args.push_back("stamp-vegetation");
+		if (p_stamp.get("single_tree", false)) args.push_back("--single-tree");
 		args.push_back("--map-dir");
 		args.push_back(dir);
 		args.push_back("--group");

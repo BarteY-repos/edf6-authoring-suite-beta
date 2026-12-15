@@ -2,6 +2,7 @@
 
 #include "core/string/ustring.h"
 #include "core/variant/array.h"
+#include "core/variant/dictionary.h"
 
 class EDF6MapProject3D;
 class EDF6MapObject3D;
@@ -19,6 +20,7 @@ struct CopyEdits {
     int moved = 0;
     int hidden = 0;
     int added = 0;
+    Dictionary placement_indices; // scene path -> final MAPB placement, including duplicates
     Array foreign; // models of other maps: rows of edf6-native-foreign-intents-v1
 };
 // Everything Build Map Copy can write, from one scene: moved placements and deleted ones (K8 patch; a
